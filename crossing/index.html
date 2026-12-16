@@ -486,7 +486,137 @@ function makeFlame(r,len,color){
   return m;
 }
 
-function buildShip(){ // VECTOR — black glass and white gold. it spits fire. it is a spaceship, after all.
+// Experimental Vector, derived from the film studio's vessels.h.
+// The race still owns movement, collision, timing and the replay line.
+// ?vector=classic keeps the previous mesh for side-by-side comparisons.
+function buildShip(){
+  if(!/[?&]vector=classic(?:&|$)/.test(window.location.search)){
+    try{return buildFlightVector();}
+    catch(err){console.warn('Vector detail unavailable',err);}
+  }
+  return buildClassicVector();
+}
+
+function buildFlightVector(){
+  const hull=new THREE.Group();
+  hull.name='Vector / flight study';
+  // Film dimensions have +Z forward. Here aft is +Z. Fit the original wing span.
+  const k=0.67;
+  hull.scale.setScalar(k);
+  const alloy=(color,metalness,roughness)=>new THREE.MeshStandardMaterial({
+    color,metalness,roughness,emissive:color,emissiveIntensity:0.035
+  });
+  const graphite=alloy(0x202939,0.62,0.37), frost=alloy(0xc1ced6,0.38,0.32);
+  const steel=alloy(0x60748d,0.67,0.29), brass=alloy(0xe0ad69,0.7,0.25);
+  const glass=alloy(0x14273d,0.45,0.09);
+  const ice=new THREE.MeshBasicMaterial({color:0x93ceff});
+  function part(geo,mat,x,y,z){
+    const mesh=new THREE.Mesh(geo,mat);
+    mesh.position.set(x,y,z);
+    hull.add(mesh);
+    return mesh;
+  }
+  function tube(x,y,z0,z1,r0,r1,mat){
+    const m=part(new THREE.CylinderGeometry(r1,r0,z1-z0,32),mat,x,y,(z0+z1)/2);
+    m.rotation.x=Math.PI/2;
+    return m;
+  }
+  function rim(x,y,z,r,w,mat){
+    return part(new THREE.TorusGeometry(r,w,6,40),mat,x,y,z);
+  }
+  tube(0,0,-5.46,-4.98,0.012,0.10,steel);
+  tube(0,0,-4.98,-1.28,0.10,1.06,frost).scale.z=0.78;
+  tube(0,0,-1.28,1.21,1.06,1.19,graphite).scale.z=0.78;
+  part(new THREE.SphereGeometry(1,32,16),glass,0,0.536,-1.45).scale.set(0.63,0.496,1.964);
+  rim(0,0,0.66,1.15,0.035,brass).scale.y=0.78;
+  for(const side of [-1,1]){
+    // Swept solar vanes, with a slot cut into the trailing edge.
+    const outline=new THREE.Shape();
+    outline.moveTo(0.68,-1.64);
+    for(const [x,z] of [[4.38,1.74],[4.38,2.72],[3.37,2.14],[2.82,2.73],[0.68,1.91]])
+      outline.lineTo(x,z);
+    outline.closePath();
+    const vane=part(new THREE.ExtrudeGeometry(outline,{
+      depth:0.1,bevelThickness:0.03,bevelSize:0.035,bevelSegments:1
+    }),steel,0,0.09,0);
+    vane.rotation.x=Math.PI/2;
+    vane.scale.x=side;
+    const x=side*2.745;
+    tube(x,0.2,-1.995,-0.705,0.045,0.34,steel);
+    tube(x,0.2,-0.705,1.415,0.34,0.452,frost);
+    rim(x,0.2,0.46,0.417,0.026,brass);
+    const fin=part(new THREE.BoxGeometry(0.105,1.84,1.08),graphite,side*1.27,1.02,1.94);
+    fin.rotation.set(0.41,0,-side*0.33);
+    const light=part(new THREE.BoxGeometry(0.115,0.065,1.08),ice,side*1.57,1.83,2.30);
+    light.rotation.copy(fin.rotation);
+    part(new THREE.SphereGeometry(0.064,8,6),
+      new THREE.MeshBasicMaterial({color:side<0?0xff3921:0x27ffc7}),side*4.38,0.09,2.43);
+  }
+
+  // One procedural falloff texture for the three exhaust halos.
+  const pixels=new Uint8Array(64*64*4);
+  for(let i=0;i<4096;i++){
+    const d=Math.hypot((i%64)-31.5,Math.floor(i/64)-31.5)/32;
+    pixels.set([255,255,255,Math.round(255*Math.pow(Math.max(0,1-d),3))],i*4);
+  }
+  const falloff=new THREE.DataTexture(pixels,64,64,THREE.RGBAFormat);
+  falloff.magFilter=THREE.LinearFilter;
+  falloff.needsUpdate=true;
+  const jets=[];
+  function engine(x,y,z,r){
+    tube(x,y,z-2.69*r,z-1.47*r,0.79*r,1.05*r,graphite);
+    tube(x,y,z-1.47*r,z-0.49*r,1.05*r,0.87*r,steel);
+    tube(x,y,z-0.49*r,z,0.87*r,r,graphite);
+    rim(x,y,z-1.42*r,r,0.051*r,brass);
+    rim(x,y,z-0.27*r,0.94*r,0.04*r,ice);
+    rim(x,y,z,r,0.048*r,steel);
+    const aperture=part(new THREE.RingGeometry(0.58*r,0.79*r,48),matGlow(0x93ceff,0.9),x,y,z+0.01);
+    aperture.userData.flame=true;
+    const core=part(new THREE.CircleGeometry(0.55*r,40),matGlow(0xd6edff,0.8),x,y,z+0.02);
+    core.userData.flame=true;
+    const halo=new THREE.Sprite(new THREE.SpriteMaterial({
+      map:falloff,color:0x72bcff,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true
+    }));
+    halo.userData.flame=true;
+    halo.position.set(x,y,z+0.09);
+    hull.add(halo);
+    const len=r*3.2;
+    const plume=part(new THREE.ConeGeometry(r*0.52,len,24,1,true),matGlow(0x6bbdff,0.3),x,y,z);
+    // Scale around the throat so the plume stays attached under acceleration.
+    plume.geometry.translate(0,len/2,0);
+    const throat=new THREE.Object3D();
+    throat.position.set(x,y,z+len/2);
+    throat.userData={fr:0.68*r,flen:len};
+    hull.add(throat);
+    plume.rotation.x=Math.PI/2;
+    plume.userData.flame=true;
+    jets.push({aperture,halo,plume,core,r});
+  }
+  engine(0,0,3.88,1.09);
+  for(const s of [-1,1])engine(2.745*s,0.2,3.215,0.553);
+  let clock=0;
+  hull.userData.anim=function(dt,st){
+    clock+=dt;
+    const power=Math.max(0,Math.min(1,st.n));
+    const burn=power+(st.boost?0.55:0);
+    jets.forEach(({aperture,halo,plume,core,r},i)=>{
+      const pulse=1+0.035*Math.sin(clock*43+i*2);
+      const size=r*(4.4+2.1*burn)*pulse;
+      halo.scale.set(size,size,1);
+      core.scale.y=aperture.scale.y=1;
+      aperture.material.opacity=0.66+0.20*burn;
+      halo.material.opacity=(0.42+0.35*burn)*pulse;
+      core.material.opacity=0.62+0.23*burn;
+      plume.scale.y=(0.07+burn)*pulse;
+      plume.material.opacity=0.12+0.26*burn;
+      plume.material.color.setHex(st.boost?0xe4f7ff:0x6bbdff);
+    });
+  };
+  hull.userData.anim(0,{n:0,boost:false});
+  return hull;
+}
+
+function buildClassicVector(){ // VECTOR — black glass and white gold. it spits fire. it is a spaceship, after all.
   const g=new THREE.Group();
   const blk=new THREE.MeshStandardMaterial({color:0x0b0d12,roughness:0.16,metalness:0.92});
   const blk2=new THREE.MeshStandardMaterial({color:0x101318,roughness:0.22,metalness:0.85});
