@@ -99,6 +99,10 @@ each pulse in the receiver and read it on a chart recorder at the bottom of the 
 Bell Burnell first found it in 1967, as a bit of scruff on the paper at 81.5 MHz — with a faint mark
 ahead of the pen where the next pulse will land.
 
+In Edition I the machine shows its scars and never flies the worse for them. One hangar serves all five worlds and
+mends in a day. The Well is the exception: fall in and it keeps the machine, and the crew takes three days to build
+another from salvage. Early release still works, in whatever state it has reached. None of it carries into Edition II.
+
 In Edition II the machine remembers. A knock leaves a **scar** you can see and hear, with a small,
 honest effect on how it flies. A hangar crew mends it in real time while you are away: half in twelve
 hours, whole in a day, and flying sooner is a request for early release. Leaving a crossing does not undo it: a
