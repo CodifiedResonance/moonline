@@ -66,6 +66,11 @@ is, on the floor, and every breath of it is 465°C; PENDULUM's mass soaks the he
 barely move it. The cargo is a capsule chilled before you left, as the Venera landers were, and its cold runs out
 faster the hotter the machine. Venera 13 lasted 127 minutes on the surface.
 
+You fly it from day into night. The light on Venus comes from the whole sky at once, with no sun in it, and it goes as
+you go. On the night side the rock is just hot enough to glow at the red edge of seeing (Parker Solar Probe photographed
+it in 2020 and 2021), brightest in the cracks. The echo rolls out ahead of you, on the ground and on the strip together:
+rough rock and boulders answer it, smooth lava does not. How bright the echo and the glow are has been tuned to be flown by.
+
 Mariner is flown end to end, west to east: from the dawn fog of Noctis Labyrinthus, through the narrows of
 Ius and the width of Melas, into a dust storm down Coprates, through the collapsed blocks of Eos Chaos and out onto
 Chryse at dusk, with the sun setting behind you. The canyon is the seed's, carved fresh every week. The air is

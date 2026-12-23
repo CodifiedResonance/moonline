@@ -4,7 +4,8 @@ from PIL import Image,ImageFilter
 O='site/machines/'
 def srgb(a):a=np.clip(a,0,1);return np.where(a<=.0031308,a*12.92,1.055*a**(1/2.4)-.055)
 def im(a):return Image.fromarray((np.clip(a,0,1)*255+.5).astype(np.uint8))
-for f in('rock','ice'):
+import sys
+for f in(sys.argv[1:] or('rock','ice')):
     L=lambda n:np.load(f'r_{f}_{n}.npy').astype(np.float32)
     o=im(L('orm'));r,g,b=o.split();o=Image.merge('RGB',(r.filter(ImageFilter.GaussianBlur(1)),g,b))
     for x,n,q in((im(srgb(L('color'))),'color',86),(o,'orm',80),(im(L('normal')),'normal',90)):
@@ -18,4 +19,4 @@ for f in('rock','ice'):
         raw=np.round(co[v]/S).astype('<i2').tobytes()+np.round(np.clip(uv[v],0,1)*65535).astype('<u2').tobytes()+ix.astype('<u2').tobytes()+np.round(np.clip(no[v],-1,1)*127).astype('i1').tobytes();raw+=b'\0'*(-len(raw)%4)
         hd.append(dict(nv=len(v),ni=len(ix),len=len(raw)));body+=raw
     h=json.dumps(dict(s=S,g=hd)).encode();h+=b' '*(-(4+len(h))%4);open(O+f+'.bin','wb').write(struct.pack('<I',len(h))+h+body)
-    print(f,[(q['nv'],q['ni']//3) for q in hd],sum(os.path.getsize(O+x) for x in os.listdir(O) if x.startswith(f) and '1k' not in x)//1024,'KB')
+    print(f,[(q['nv'],q['ni']//3) for q in hd],sum(os.path.getsize(O+x) for x in os.listdir(O) if (x.startswith(f+'-') or x==f+'.bin') and '1k' not in x)//1024,'KB')
