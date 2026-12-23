@@ -1,6 +1,6 @@
 import sys,shutil
 C=open('/home/claude/moonline/crescent/index.html').read()
-def patch(s):
+def patch(s,rattle='0.32',cut="p.cut=2.5;p.burnT=0;p.charge=100;reactorCut();"):
     def rep(a,b):
         nonlocal s
         assert s.count(a)==1,(s.count(a),a[:90]);s=s.replace(a,b)
@@ -61,12 +61,12 @@ const E2_DAY=24*3600*1000;
   if(!WITNESSING)showScars(player.mesh,player.def.key,CARRIED.s);
   phase='count';cdT=0;cdStep=-1;
   try{$('btnRestart')""")
-    rep("  player.lastHit=raceT;player.rattle=0.32;\n","""  player.lastHit=raceT;player.rattle=0.32;
+    rep("  player.lastHit=raceT;player.rattle=%s;\n"%rattle,"""  player.lastHit=raceT;player.rattle=0.32;
   if(phase==='race'){const ax=o?Math.abs(o.x-player.x):0,ay=o?Math.abs(o.y-player.y):0,R=player.def.radius;
     addScar(ax>R*0.9?'wing':(ay>R*0.7?'hull':'nose'),0.05+0.15*sz);}
-""")
+""".replace('rattle=0.32','rattle='+rattle))
     rep("  crash(1.3,0); burst(p.x,p.y,p.s);\n","  crash(1.3,0); burst(p.x,p.y,p.s);\n  addScar('hull',0.40);addScar('wing',0.24);   // it is very large\n")
-    rep("p.cut=2.5;p.burnT=0;p.charge=100;reactorCut();","p.cut=2.5;p.burnT=0;p.charge=100;reactorCut();if(phase==='race')addScar('drive',0.12);")
+    rep(cut,cut+"if(phase==='race')addScar('drive',0.12);")
     rep("    results.classList.add('arrive');\n","""    try{if(machLive()){const es=endScars(),nNew=RUNSCARS.length;   // home: the crew takes it from here
       if(es.length&&(nNew||!CARRIED.s.length)){saveMach(p.def.key,{v:1,landed:Date.now(),scars:es});
         resSub.innerHTML+='<div class="uLine">'+p.def.name+' took '+nNew+' scar'+(nNew>1?'s':'')+' \\u00b7 the crew has it now \\u00b7 whole in 24 hours</div>';}

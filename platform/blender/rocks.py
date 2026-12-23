@@ -1,6 +1,6 @@
 import bpy,math,random,sys,time,numpy as np
 from mathutils import Vector,Matrix,noise
-FAM=sys.argv[1];random.seed({'rock':11,'ice':5}[FAM]);R=random
+FAM=sys.argv[1];random.seed({'rock':11,'ice':5,'iron':23}[FAM]);R=random
 bpy.ops.wm.read_factory_settings(use_empty=True);sc=bpy.context.scene;vl=bpy.context.view_layer
 def link(me,n):
     o=bpy.data.objects.new(n,me);sc.collection.objects.link(o);return o
@@ -55,6 +55,27 @@ if FAM=='rock':
     craters(o,14,.12,.34,.22);H.append(fuse(skinned(o,210,.05,.24,.15,.95),.022,'bennu'))
     o=chunk(Vector(),1.12,1.0,6,Vector((1.18,.80,.92)));rough(o,.05,2.0,.75);rough(o,.012,9,.3);craters(o,18,.04,.13,.25);H.append(fuse([o],.020,'shard'))
     L=[chunk(rv()*R.uniform(.25,.62),R.uniform(.28,.58),.9,4) for _ in range(15)];n=fuse(L,.04,'n2');H.append(fuse(skinned(n,150,.04,.20,.35,.9),.022,'pile'))
+elif FAM=='iron':
+    # condensing iron: a cloud that heaps up like any cloud, only of metal. billows on billows on billows.
+    def puff(c,r,sub):
+        o=ico(sub);off=rv()*40
+        for v in o.data.vertices:
+            p=v.co;v.co=p*r*(1+.16*noise.noise(p*1.7+off)+.07*abs(noise.noise(p*4.1+off)))+c
+        return o
+    for k in range(4):
+        L=[];core=[]
+        for i in range([7,9,6,11][k]):
+            d=rv();d.z*=.55;c=d*R.uniform(.12,.55);r=R.uniform(.34,.58);core.append((c,r));L.append(puff(c,r,4))
+        for c,r in core:
+            for _ in range(9):
+                n=(rv()+Vector((0,0,.35))).normalized();r2=r*R.uniform(.30,.52);c2=c+n*r*R.uniform(.72,.98);L.append(puff(c2,r2,3))
+                for _ in range(4):
+                    n2=(rv()*.8+n).normalized();r3=r2*R.uniform(.30,.5);L.append(puff(c2+n2*r2*.92,r3,2))
+        o=fuse(L,.024,f'iron{k}');keep(o)
+        V=o.data.vertices;co=np.array([v.co[:] for v in V]);N=[v.normal.copy() for v in V];off=rv()*20
+        for v,n in zip(V,N):
+            q=v.co*5.5+off;v.co+=n*(.030*abs(noise.noise(q))+.016*abs(noise.noise(q*2.6))-.018)*1.6
+        H.append(o)
 else:
     for k in range(4):
         L=[chunk(Vector(),.50,.2,4)]
@@ -97,6 +118,10 @@ if FAM=='rock':
     c=mix(rmp(big,.35,.65),(.255,.245,.235),(.36,.345,.325));c=mix(rmp(med,.45,.7,0,.6),c,(.20,.195,.19));c=mix(rmp(fin,.52,.75,0,.55),c,(.46,.445,.42))
     vo=nd('ShaderNodeTexVoronoi');L.new(co,vo.inputs['Vector']);vo.inputs['Scale'].default_value=6;sep=nd('ShaderNodeSeparateColor');L.new(vo.outputs['Color'],sep.inputs[0]);c=mix(rmp(sep.outputs[0],.70,.95,0,.45),c,(.50,.485,.46))
     c=mix(rmp(pt,.51,.57,0,.75),c,(.56,.545,.52));c=mix(rmp(pt,.49,.43,0,.8),c,(.115,.11,.105))
+elif FAM=='iron':
+    c=mix(rmp(big,.35,.65),(.30,.27,.255),(.44,.40,.37));c=mix(rmp(med,.45,.7,0,.5),c,(.22,.19,.18));c=mix(rmp(pt,.50,.56,0,.8),c,(.62,.58,.54));c=mix(rmp(pt,.50,.42,0,.85),c,(.11,.075,.06))
+    vo=nd('ShaderNodeTexVoronoi');L.new(co,vo.inputs['Vector']);vo.inputs['Scale'].default_value=17;drop=mth('MULTIPLY',rmp(vo.outputs['Distance'],.17,.07),rmp(med,.50,.60))    # drops of it, already metal
+    hotm=mth('ADD',mth('MULTIPLY',rmp(AO,.62,.12),.9),mth('MULTIPLY',drop,.8),cl=True)
 else:
     c=mix(rmp(big,.35,.65),(.86,.89,.93),(.78,.82,.88));c=mix(rmp(med,.56,.74,0,.45),c,(.66,.585,.49));c=mix(rmp(fin,.5,.75,0,.4),c,(.95,.96,.97));c=mix(rmp(pt,.51,.57,0,.8),c,(.98,.985,.99));c=mix(rmp(pt,.495,.42,0,.85),c,(.36,.47,.60))
 rr=mth('ADD',.75 if FAM=='rock' else .42,mth('MULTIPLY',mth('SUBTRACT',med,.5),.5))
@@ -104,6 +129,7 @@ bp=nd('ShaderNodeBump');bp.inputs['Distance'].default_value=.02 if FAM=='rock' e
 bs=nd('ShaderNodeBsdfPrincipled');L.new(c,bs.inputs['Base Color']);L.new(rr,bs.inputs['Roughness']);L.new(bp.outputs[0],bs.inputs['Normal'])
 out=nd('ShaderNodeOutputMaterial');em=nd('ShaderNodeEmission')
 cc=nd('ShaderNodeCombineColor');L.new(AO,cc.inputs[0]);L.new(rr,cc.inputs[1])
+if FAM=='iron':L.new(hotm,cc.inputs[2])
 for o in H:o.data.materials.clear();o.data.materials.append(M);[setattr(p,'use_smooth',True) for p in o.data.polygons]
 # ---- low, unwrapped, atlased, baked from the high one
 LM=bpy.data.materials.new('low');LM.use_nodes=True;ln=LM.node_tree;im=ln.nodes.new('ShaderNodeTexImage');ln.nodes.active=im
