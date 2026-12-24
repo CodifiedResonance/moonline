@@ -38,6 +38,33 @@ try{if(window.MOONDEEP){
     # ---- the ice in the air was a thin flat sheet, from when down was along. head first it drew a horizon. now it is all round you (same number of draws)
     R("a[i*3]=rand(-240,240);a[i*3+1]=rand(-5,10);a[i*3+2]=rand(-1500,20);","{const w=rand(0,6.2831853),d=250*Math.sqrt(rand(0.004,1));a[i*3]=d*Math.cos(w);a[i*3+1]=d*Math.sin(w);}a[i*3+2]=rand(-1500,20);")
     for q in('ia','ia2'):R(q+"[i*3]=vrand(-240,240);"+q+"[i*3+1]=vrand(-5,10);","{const w=vrand(0,6.2831853),d=250*Math.sqrt(vrand(0.004,1));"+q+"[i*3]=d*Math.cos(w);"+q+"[i*3+1]=d*Math.sin(w);}")
+    # ---- the machine names its shadow. once for each machine, early on, and never again
+    R('<div id="announce"></div>','<div id="announce"></div>\n<div id="ours" aria-live="polite"><b></b><span></span></div>')
+    R("#announce.show{color:rgba(232,234,238,.85)}","""#announce.show{color:rgba(232,234,238,.85)}
+#ours{position:fixed;top:23%;width:100%;text-align:center;pointer-events:none;opacity:0;transition:opacity 1.4s ease}
+#ours.show{opacity:1}
+#ours b{display:block;font-weight:500;font-size:9px;letter-spacing:.34em;color:rgba(232,234,238,.55);margin-bottom:8px}
+#ours span{font-size:13.5px;letter-spacing:.06em;color:rgba(238,242,246,.94);text-shadow:0 0 14px rgba(3,8,12,.75)}
+body.clipping #ours,body.cine #ours{display:none!important}""")
+    R("  if(annT>2.6)annEl.classList.remove('show');\n  hudEl.classList.toggle('quiet'","""  if(annT>2.6)annEl.classList.remove('show');
+  if(!WITNESSING&&!REPLAY)oursTick(p,dt);
+  hudEl.classList.toggle('quiet'""")
+    R("  driftT=0;driftK=0;driftOn=false;raceWentOn=false;hYaw=0;","  oursT=-1;try{$('ours').classList.remove('show');}catch(e){}\n  driftT=0;driftK=0;driftOn=false;raceWentOn=false;hYaw=0;")
+    R("function machKey(k){","""// "That's us. Our shadow." said once by each machine, while there is one to see, and never again. words only: the sim never reads it
+let oursT=-1;
+function oursTick(p,dt){
+  try{
+    const el=$('ours'),k='moonline.fathom.shadow.'+p.def.key;
+    if(oursT<0){
+      if(oursT===-2||raceT<5||p.s<1750||p.s>4600||annEl.classList.contains('show')||!(window.MOONDEEP&&window.MOONDEEP.ready))return;
+      let said=null;try{said=localStorage.getItem(k);}catch(e){}
+      if(said){oursT=-2;return;}
+      el.firstChild.textContent=p.def.name;el.lastChild.textContent='That\u2019s us. Our shadow.';el.classList.add('show');oursT=0;return;}
+    oursT+=dt;
+    if(oursT>5||p.s>6600){el.classList.remove('show');oursT=-2;try{localStorage.setItem(k,'1');}catch(e){}}
+  }catch(e){}
+}
+function machKey(k){""")
     # ---- an easier start on a weak card (gentle.js)
     s=GENTLE(s)
     s=s.replace('sky.js?v=7','sky.js?v=3');s=atoms_page.go(s);s=s.replace('sky.js?v=3','sky.js?v=7')
