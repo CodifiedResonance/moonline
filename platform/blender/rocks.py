@@ -1,6 +1,6 @@
 import bpy,math,random,sys,time,numpy as np
 from mathutils import Vector,Matrix,noise
-FAM=sys.argv[1];random.seed({'rock':11,'ice':5,'iron':23,'lava':31}[FAM]);R=random
+FAM=sys.argv[1];random.seed({'rock':11,'ice':5,'iron':23,'lava':31,'mars':47}[FAM]);R=random
 bpy.ops.wm.read_factory_settings(use_empty=True);sc=bpy.context.scene;vl=bpy.context.view_layer
 def link(me,n):
     o=bpy.data.objects.new(n,me);sc.collection.objects.link(o);return o
@@ -69,6 +69,25 @@ elif FAM=='lava':
         L=[o];n=[0,6,3,9,4][k]
         for _ in range(n):d=rv();d.z*=.5;L.append(chunk(d*R.uniform(.55,.8),R.uniform(.16,.34),1.0,4))
         n2=fuse(L,.022,'l%d'%k);keep(n2);rough(n2,.008,12,.2);H.append(n2)
+elif FAM=='mars':
+    # come off a canyon wall: beds of old basalt, squared by its joints, chipped by the fall, then sandblasted for a very long time
+    def beds(o,k,d,q):
+        off=rv()*20;qi=q.transposed()
+        for v in o.data.vertices:
+            p=qi@v.co;h=p.z*k+.5*noise.noise(p*1.1+off);f=h-math.floor(h);e=min(f,1-f);s=max(0,1-e/.13);r=Vector((p.x,p.y,0));l=r.length
+            if l>.05:p-=r/l*(s*d*.8+.13*noise.noise(Vector((p.x*.9,p.y*.9,math.floor(h)*7.3))+off))
+            v.co=q@p
+    for k in range(5):
+        S=[Vector((1.15,.95,.80)),Vector((.95,.90,1.05)),Vector((1.35,.90,.72)),Vector((1.0,1.05,.9)),Vector((1.2,1.05,.62))][k];q=(rv()*.35+Vector((0,0,1))).normalized().to_track_quat('Z','Y').to_matrix()
+        o=chunk(Vector(),1.05,1.0,6,S)
+        for _ in range(5):                                       # joints: near enough square to each other
+            a=q@Vector(R.choice([(1,0,0),(-1,0,0),(0,1,0),(0,-1,0),(0,0,1)]));a=(a+rv()*.22).normalized();d=R.uniform(.52,.80)
+            for v in o.data.vertices:
+                t=v.co.dot(a)-d
+                if t>0:v.co-=a*t*.94
+        beds(o,[2.6,3.2,2.2,2.9,3.8][k],.10,q);rough(o,.045,2.2,.5);L=[o]
+        for _ in range([2,5,3,9,4][k]):d=rv();L.append(chunk(d*R.uniform(.6,.82),R.uniform(.12,.30),1.0,4))
+        n2=fuse(L,.022,'m%d'%k);keep(n2);rough(n2,.012,9,.4);craters(n2,26,.03,.09,.22);H.append(n2)
 elif FAM=='iron':
     # condensing iron: a cloud that heaps up like any cloud, only of metal. billows on billows on billows.
     def puff(c,r,sub):
@@ -135,14 +154,16 @@ if FAM=='rock':
 elif FAM=='lava':
     c=mix(rmp(big,.35,.65),(.150,.128,.112),(.205,.178,.156));c=mix(rmp(med,.45,.7,0,.6),c,(.110,.092,.080));c=mix(rmp(pt,.51,.57,0,.7),c,(.33,.285,.245));c=mix(rmp(pt,.49,.43,0,.85),c,(.055,.045,.038))
     vo=nd('ShaderNodeTexVoronoi');L.new(co,vo.inputs['Vector']);vo.inputs['Scale'].default_value=38;c=mix(mth('MULTIPLY',rmp(vo.outputs['Distance'],.26,.14),rmp(med,.42,.62,0,.8)),c,(.050,.042,.036))
+elif FAM=='mars':
+    c=mix(rmp(big,.35,.65),(.150,.118,.100),(.215,.165,.134));c=mix(rmp(med,.45,.7,0,.6),c,(.100,.082,.072));c=mix(rmp(pt,.51,.57,0,.6),c,(.31,.235,.185));c=mix(rmp(pt,.49,.43,0,.8),c,(.060,.044,.036));c=mix(rmp(fin,.56,.76,0,.4),c,(.26,.20,.16))
 elif FAM=='iron':
     c=mix(rmp(big,.35,.65),(.30,.27,.255),(.44,.40,.37));c=mix(rmp(med,.45,.7,0,.5),c,(.22,.19,.18));c=mix(rmp(pt,.50,.56,0,.8),c,(.62,.58,.54));c=mix(rmp(pt,.50,.42,0,.85),c,(.11,.075,.06))
     vo=nd('ShaderNodeTexVoronoi');L.new(co,vo.inputs['Vector']);vo.inputs['Scale'].default_value=17;drop=mth('MULTIPLY',rmp(vo.outputs['Distance'],.17,.07),rmp(med,.50,.60))    # drops of it, already metal
     hotm=mth('ADD',mth('MULTIPLY',rmp(AO,.62,.12),.9),mth('MULTIPLY',drop,.8),cl=True)
 else:
     c=mix(rmp(big,.35,.65),(.86,.89,.93),(.78,.82,.88));c=mix(rmp(med,.56,.74,0,.45),c,(.66,.585,.49));c=mix(rmp(fin,.5,.75,0,.4),c,(.95,.96,.97));c=mix(rmp(pt,.51,.57,0,.8),c,(.98,.985,.99));c=mix(rmp(pt,.495,.42,0,.85),c,(.36,.47,.60))
-rr=mth('ADD',.75 if FAM in('rock','lava') else .42,mth('MULTIPLY',mth('SUBTRACT',med,.5),.5))
-bp=nd('ShaderNodeBump');bp.inputs['Distance'].default_value=.02 if FAM in('rock','lava') else .012;L.new(mth('ADD',mth('MULTIPLY',fin,.7),mth('MULTIPLY',nz(60,3),.4)),bp.inputs['Height'])
+rr=mth('ADD',.75 if FAM in('rock','lava','mars') else .42,mth('MULTIPLY',mth('SUBTRACT',med,.5),.5))
+bp=nd('ShaderNodeBump');bp.inputs['Distance'].default_value=.02 if FAM in('rock','lava','mars') else .012;L.new(mth('ADD',mth('MULTIPLY',fin,.7),mth('MULTIPLY',nz(60,3),.4)),bp.inputs['Height'])
 bs=nd('ShaderNodeBsdfPrincipled');L.new(c,bs.inputs['Base Color']);L.new(rr,bs.inputs['Roughness']);L.new(bp.outputs[0],bs.inputs['Normal'])
 out=nd('ShaderNodeOutputMaterial');em=nd('ShaderNodeEmission')
 cc=nd('ShaderNodeCombineColor');L.new(AO,cc.inputs[0]);L.new(rr,cc.inputs[1])
@@ -159,7 +180,7 @@ for i,o in enumerate(H):
     for l in uv.data:l.uv=((l.uv.x*.985+.0075+i%nx)/nx,(l.uv.y*.985+.0075+i//nx)/ny)
     low.append(q);print(q.name,'tris',len(q.data.polygons))
 sc.render.engine='CYCLES';sc.cycles.use_denoising=False;sc.render.bake.margin=5
-S=(1536,1024) if FAM in('rock','lava') else (1024,1024)
+S=(1536,1024) if FAM in('rock','lava','mars') else (1024,1024)
 def bake(nm,spp,typ,src,**k):
     t=time.time();img=bpy.data.images.new(nm,S[0],S[1],float_buffer=True);img.colorspace_settings.name='Non-Color';im.image=img;sc.cycles.samples=spp
     if src is None:L.new(bs.outputs[0],out.inputs[0])

@@ -78,6 +78,11 @@ thin, so nothing but thrust turns you; it is thickest on the floor, seven kilome
 the sun reaches CARAVEL only where the canyon opens or high on the walls; PENDULUM banks every metre it falls.
 Rock comes down the walls, mesas stand where the floor fell away, and a dust devil will shove you, and clean your
 panels as it does, the way wind cleaned Spirit's and Opportunity's for years.
+The walls are spurs and gullies with a fan of fallen rock under every one, as they are in the photographs, stood up far
+steeper than the originals so that there is something to fly between. The sun is two thirds the size it is from home and
+throws the canyon's own shadow across it. Mars dust makes the day brown and sends the blue straight on, so it is the light
+close round a low sun that turns blue. At launch the bright star over the dawn is Earth, with the Moon beside it; over Chryse the lumpy
+one is Phobos, drawn larger than it would look. Dust devils really do stand for kilometres there.
 
 Crescent skims Io, low over the sulphur plains, with Jupiter filling a quarter of the sky. Its first plume was
 seen in March 1979 by Linda Morabito, as a faint crescent off Io's edge in a Voyager 1 image taken to steer by;
