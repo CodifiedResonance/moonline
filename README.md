@@ -192,6 +192,18 @@ that world instead of pretending.
 vertically — the fastest stretch, the closest pass, the line and the hand-off — then the universe
 speaks, then the world's name and the invitation. Not a screen capture: a line, re-run.
 
+
+### Out in the open
+
+Leave the track and nothing marks where it was. Your hands are always the stronger: steer, and you go where you like,
+as far as you like. Far enough out, for long enough, the track lets go of the nose too, and that is the drift. Take
+your hands off out there and after a moment you begin to fall back towards the place you set out for, slower than a
+pilot who flies it. Near the track nothing pulls at all. The shape is a fall; how hard it pulls is tuned, and far too
+strong.
+
+Each world carries `RULES`. Lines flown before this (`OLD_REV`) are re-run under the rules they were flown under, so a
+link handed on last month still gives the time it gave.
+
 ## sound
 
 Sound is placed where it physically is. A vacuum carries nothing, so a machine is heard only through its
