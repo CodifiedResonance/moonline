@@ -118,6 +118,12 @@ Metronome's beam is radio, as the real one is: it is never drawn and the sky nev
 each pulse in the receiver and read it on a chart recorder at the bottom of the screen — the way Jocelyn
 Bell Burnell first found it in 1967, as a bit of scruff on the paper at 81.5 MHz — with a faint mark
 ahead of the pen where the next pulse will land.
+The star itself can be seen now: about twenty kilometres of it, turning once a beat, with a hot place on it where the beam stands.
+When that place faces you, you hear the pulse. Light bends round it as it would round anything that heavy, so you see over its edges and the
+sky behind it is pushed outward. You pass within about 25 kilometres. Nothing could do that and live. The ash all round it, and the iron
+you dodge, are what is left of the star that died there; none has been found at CP 1919, and this is an invention. The ash moves when the
+beam goes through it, which is the only way the beam shows. How bright any of it looks is tuned. The distance on the screen now uses the
+same kilometre as the speed; it used to read four hundred times too far.
 
 In Edition I the machine shows its scars and never flies the worse for them. One hangar serves all five worlds and
 mends in a day. The Well is the exception: fall in and it keeps the machine, and the crew takes three days to build
