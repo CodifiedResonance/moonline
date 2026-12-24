@@ -35,6 +35,9 @@ try{if(window.MOONDEEP){
       const u=Math.min(1,0.10+sl*0.62+lp*0.75);iceMat.blending=THREE.AdditiveBlending;dust.material.color.setRGB(0.74*u,0.84*u,0.90*u);iceMat.color.setRGB(0.10+D[7]*0.9,0.12+D[8]*0.9,0.13+D[9]*0.9);glintMat.size=0.42;{const g=0.62+0.38*lp;glintMat.color.setRGB(0.90*g,0.95*g,g);}
       PUFFS.forEach(function(q){q.m.material.color.setRGB(D[4]*1.05+0.02*sl,D[5]*1.05+0.02*sl,D[6]*1.05+0.02*sl);});wstreaks.forEach(function(w){w.mesh.material.color.setRGB(D[7],D[8],D[9]);});}});
   const f1=scene.onBeforeRender;scene.onBeforeRender=function(r,sc,cam){f1.call(scene,r,sc,cam);window.MOONDEEP.frame(SKYS2,cam);};}}catch(e){}"""+s[j:]
+    # ---- the ice in the air was a thin flat sheet, from when down was along. head first it drew a horizon. now it is all round you (same number of draws)
+    R("a[i*3]=rand(-240,240);a[i*3+1]=rand(-5,10);a[i*3+2]=rand(-1500,20);","{const w=rand(0,6.2831853),d=250*Math.sqrt(rand(0.004,1));a[i*3]=d*Math.cos(w);a[i*3+1]=d*Math.sin(w);}a[i*3+2]=rand(-1500,20);")
+    for q in('ia','ia2'):R(q+"[i*3]=vrand(-240,240);"+q+"[i*3+1]=vrand(-5,10);","{const w=vrand(0,6.2831853),d=250*Math.sqrt(vrand(0.004,1));"+q+"[i*3]=d*Math.cos(w);"+q+"[i*3+1]=d*Math.sin(w);}")
     # ---- an easier start on a weak card (gentle.js)
     s=GENTLE(s)
     s=s.replace('sky.js?v=7','sky.js?v=3');s=atoms_page.go(s);s=s.replace('sky.js?v=3','sky.js?v=7')
