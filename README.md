@@ -93,6 +93,11 @@ the current between Io and Jupiter, where the radiation peaks. The dose keeps co
 mark: speed is the only shield. TRAWLER feeds on the plumes, the only air there is; CARAVEL has a twenty-seventh of
 Earth's sunlight, but a plume fills the sail; PENDULUM banks every rise and fall. The cargo is images, fogging in
 the radiation.
+Io keeps one face to Jupiter, so Jupiter hangs still in the sky and it is the Sun that moves: low ahead at the start, with
+everything lit from behind; closer and closer to Jupiter; behind it for the eclipse; out on the far side over Pele. A turn of
+Io takes 42 hours and is squeezed here into minutes. In the eclipse the ring is sunlight bent through Jupiter's air. There are no craters, because
+Io repaves itself too fast to keep one. Jupiter is drawn half as wide again as it would look, and the flux tube, five
+million amperes and quite invisible, is drawn so that you can see it.
 
 Fathom is the first world you go down into rather than across. Neptune was found in 1846 with mathematics,
 from the way it tugged at Uranus, before anyone had seen it; only Voyager 2 has been there. You fall through the
