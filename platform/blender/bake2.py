@@ -34,13 +34,22 @@ fm=bpy.data.materials.new('fire');fm.use_nodes=True;nt=fm.node_tree;nt.nodes.cle
 def cone(x,y,z,r,L):
     bpy.ops.mesh.primitive_cone_add(vertices=24,radius1=r,radius2=.02,depth=L,location=(x,y,z+L/2));bpy.context.active_object.data.materials.append(fm)
 if 'lamp' in R:
-    d=R['lamp'];nt=d['nt'];e2=nt.nodes.new('ShaderNodeEmission');e2.inputs[1].default_value={'pendulum':9,'sail':10,'trawler':4}[W];LAMP=e2
+    d=R['lamp'];nt=d['nt'];e2=nt.nodes.new('ShaderNodeEmission');e2.inputs[1].default_value={'pendulum':9,'sail':10,'trawler':4,'phonon':5,'miser':7,'meissner':4}[W];LAMP=e2
 if W=='pendulum':
     e.inputs[1].default_value=7;bpy.ops.mesh.primitive_torus_add(major_radius=1.02,minor_radius=.012,location=(0,0,.44));bpy.context.active_object.data.materials.append(fm)
     bpy.ops.mesh.primitive_torus_add(major_radius=1.02,minor_radius=.012,location=(0,0,-.44));bpy.context.active_object.data.materials.append(fm)
 if W=='trawler':
     e.inputs[1].default_value=2.2;cone(0,.1,2.9,.20,2.6)
     bpy.ops.mesh.primitive_cylinder_add(vertices=24,radius=.16,depth=1.3,location=(0,.1,-1.9));bpy.context.active_object.data.materials.append(fm)
+if W=='phonon':      # its own warmth, coming through the crystal
+    e.inputs[1].default_value=2.6
+    for z in(-.75,-.2,.35):
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=20,ring_count=12,radius=.30,location=(0,0,z));bpy.context.active_object.data.materials.append(fm)
+if W=='miser':
+    e.inputs[1].default_value=2.4;cone(0,0,2.66,.22,1.7)
+if W=='meissner':
+    e.inputs[1].default_value=3.2;bpy.ops.mesh.primitive_torus_add(major_radius=1.585,minor_radius=.012,location=(0,0,0),major_segments=96);bpy.context.active_object.data.materials.append(fm)
+    cone(0,-1.9,2.45,.22,1.8)
 if W=='sail':
     e.inputs[1].default_value=1.0;bpy.ops.mesh.primitive_plane_add(size=1,location=(0,1.94,.45));p=bpy.context.active_object;p.scale=(6.8,2.7,1);p.data.materials.append(fm)
 bpy.ops.object.select_all(action='DESELECT');ob.select_set(True);bpy.context.view_layer.objects.active=ob

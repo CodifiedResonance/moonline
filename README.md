@@ -53,6 +53,13 @@ anything, but what the outflow carries comes at you at 164 km/s: knots of dust a
 folded. Through the shell, the outflow, the lobes lit only by scattered starlight, and the dust of the waist that
 hides the star, and out into the star's own light, the only warmth there is. The cargo is tardigrades, asleep: the
 cold cannot hurt them, only a knock can.
+You can see what each has left. PHONON's warmth is a light inside a crystal, held in a cage, with eight lattice arms that fold;
+MISER's is a pilot light behind glass, in a flask hung on threads. As the warmth goes the light goes, and frost settles on them.
+MEISSNER is frosted from the start, and when it quenches its helium leaves through the turrets. How each keeps or loses heat is
+true; that you could see it is invented, and so are the lines of force drawn between MEISSNER and its magnet.
+The nebula is an hourglass with a thick belt of dust round its middle, and the star is behind the belt. You go down the inside of one
+bulb, which is lit only by light that got out through the end of it and was scattered, through the belt, and out. The knots have
+tails, blown off them away from the star, so you meet the tail first. How bright any of it looks is tuned.
 
 Echo flies Baltis Vallis, the longest channel in the solar system: about 6,800 km, longer than the Nile, and barely
 two wide, cut by lava into the plains of Venus. No eye has seen it. Venus is under cloud for good; Venera 15 and 16

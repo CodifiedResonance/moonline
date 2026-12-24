@@ -1,6 +1,6 @@
 import bpy,math,random,sys,time,numpy as np
 from mathutils import Vector,Matrix,noise
-FAM=sys.argv[1];random.seed({'rock':11,'ice':5,'iron':23,'lava':31,'mars':47,'slag':61}[FAM]);R=random
+FAM=sys.argv[1];random.seed({'rock':11,'ice':5,'iron':23,'lava':31,'mars':47,'slag':61,'knot':73}[FAM]);R=random
 bpy.ops.wm.read_factory_settings(use_empty=True);sc=bpy.context.scene;vl=bpy.context.view_layer
 def link(me,n):
     o=bpy.data.objects.new(n,me);sc.collection.objects.link(o);return o
@@ -88,6 +88,16 @@ elif FAM=='mars':
         beds(o,[2.6,3.2,2.2,2.9,3.8][k],.10,q);rough(o,.045,2.2,.5);L=[o]
         for _ in range([2,5,3,9,4][k]):d=rv();L.append(chunk(d*R.uniform(.6,.82),R.uniform(.12,.30),1.0,4))
         n2=fuse(L,.022,'m%d'%k);keep(n2);rough(n2,.012,9,.4);craters(n2,26,.03,.09,.22);H.append(n2)
+elif FAM=='knot':
+    # dust that never was a world: soot and sand that touched, and stuck, and the gas that froze onto them
+    for k in range(5):
+        S=[Vector((1.15,.92,.95)),Vector((1.45,.85,.80)),Vector((1.0,1.0,1.0)),Vector((1.25,1.05,.75)),Vector((.95,1.15,.9))][k]
+        P=[(Vector(),.46)];L=[chunk(Vector(),.50,.15,3,S)]
+        for i in range([34,40,46,36,42][k]):
+            b,r=P[int(R.random()**.7*len(P))%len(P)];d=rv();r2=R.uniform(.13,.34)*(1-.25*i/46);c=b+Vector((d.x*S.x,d.y*S.y,d.z*S.z)).normalized()*(r+r2)*.78
+            if Vector((c.x/S.x,c.y/S.y,c.z/S.z)).length>1.0-r2*.45:c*=.72
+            P.append((c,r2));L.append(chunk(c,r2,R.uniform(.05,.5),3))
+        n=fuse(L,.026,'s%d'%k);keep(n);rough(n,.045,3.4,.45);rough(n,.030,9,.35);rough(n,.014,24,.3);H.append(n)
 elif FAM=='slag':
     # what is left of the star that died here: iron, thrown out, fallen back, frozen where it splashed. thumbed smooth by its own melting, torn where it broke
     for k in range(5):
@@ -177,6 +187,11 @@ elif FAM=='lava':
     vo=nd('ShaderNodeTexVoronoi');L.new(co,vo.inputs['Vector']);vo.inputs['Scale'].default_value=38;c=mix(mth('MULTIPLY',rmp(vo.outputs['Distance'],.26,.14),rmp(med,.42,.62,0,.8)),c,(.050,.042,.036))
 elif FAM=='mars':
     c=mix(rmp(big,.35,.65),(.150,.118,.100),(.215,.165,.134));c=mix(rmp(med,.45,.7,0,.6),c,(.100,.082,.072));c=mix(rmp(pt,.51,.57,0,.6),c,(.31,.235,.185));c=mix(rmp(pt,.49,.43,0,.8),c,(.060,.044,.036));c=mix(rmp(fin,.56,.76,0,.4),c,(.26,.20,.16))
+elif FAM=='knot':
+    c=mix(rmp(big,.35,.65),(.060,.052,.047),(.105,.092,.082));c=mix(rmp(med,.45,.7,0,.6),c,(.040,.036,.034))
+    # frozen gas: in the hollows it is thick, and it has crept out over the rest in feathers
+    ic=mth('ADD',mth('MULTIPLY',rmp(nz(2.4,5,.65),.42,.62),.75),rmp(pt,.50,.44,0,.9),cl=True);ic=mth('MULTIPLY',ic,rmp(nz(13,5,.7),.30,.52))
+    c=mix(ic,c,mix(rmp(nz(30,3),.35,.65),(.50,.56,.63),(.76,.80,.84)))
 elif FAM=='slag':
     c=mix(rmp(big,.35,.65),(.082,.078,.080),(.130,.124,.122));c=mix(rmp(med,.45,.7,0,.6),c,(.050,.047,.048))
     # iron that cooled slowly grew crystals: long blades, in three directions. where the crust is gone you can see them
@@ -211,7 +226,7 @@ for i,o in enumerate(H):
     for l in uv.data:l.uv=((l.uv.x*.985+.0075+i%nx)/nx,(l.uv.y*.985+.0075+i//nx)/ny)
     low.append(q);print(q.name,'tris',len(q.data.polygons))
 sc.render.engine='CYCLES';sc.cycles.use_denoising=False;sc.render.bake.margin=5
-S=(1536,1024) if FAM in('rock','lava','mars','slag') else (1024,1024)
+S=(1536,1024) if FAM in('rock','lava','mars','slag','knot') else (1024,1024)
 def bake(nm,spp,typ,src,**k):
     t=time.time();img=bpy.data.images.new(nm,S[0],S[1],float_buffer=True);img.colorspace_settings.name='Non-Color';im.image=img;sc.cycles.samples=spp
     if src is None:L.new(bs.outputs[0],out.inputs[0])

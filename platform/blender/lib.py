@@ -4,9 +4,9 @@ from math import pi, sin, cos, sqrt
 from mathutils import Vector, Matrix
 random.seed(7)
 bpy.ops.wm.read_factory_settings(use_empty=True)
-MATS=['hull','gold','steel','bell','inner','glass','foil','stencil','bone','bronze','lamp']
+MATS=['hull','gold','steel','bell','inner','glass','foil','stencil','bone','bronze','lamp','mli','rime','coil','nick']
 for m in MATS: bpy.data.materials.new(m)
-WEIGHT=dict(bone=1.0,bronze=1.1,lamp=.5,hull=1.0,gold=1.1,steel=1.25,bell=1.5,inner=1.1,glass=.6,foil=.8,stencil=1.2)
+WEIGHT=dict(mli=1.15,rime=1.0,coil=1.0,nick=1.1,bone=1.0,bronze=1.1,lamp=.5,hull=1.0,gold=1.1,steel=1.25,bell=1.5,inner=1.1,glass=.6,foil=.8,stencil=1.2)
 parts=[]
 PART=[0]
 PARTS=['body']

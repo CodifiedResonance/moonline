@@ -5,7 +5,7 @@ def build(**over):
     """returns {mat: dict(color,rough,metal,ao,heat sockets, bsdf,out)}"""
     C={**CFG,**over};res={}
     for M in bpy.data.materials:
-        if M.name not in('hull','gold','steel','bell','inner','glass','foil','stencil','bone','bronze','lamp'):continue
+        if M.name not in('hull','gold','steel','bell','inner','glass','foil','stencil','bone','bronze','lamp','mli','rime','coil','nick'):continue
         M.use_nodes=True;nt=M.node_tree;nt.nodes.clear();N=nt.nodes;L=nt.links;k=M.name
         def n(t,**kw):
             x=N.new(t)
@@ -103,6 +103,38 @@ def build(**over):
             c=mix(ss(big,.35,.68),(.62,.40,.20),(.36,.21,.10));c=mix(math('MULTIPLY',ss(med,.52,.72),.55),c,(.20,.13,.08));c=mix(math('MULTIPLY',cav,.9),c,(.045,.055,.045));c=mix(math('MULTIPLY',edge,.8),c,(.90,.68,.40));c=mix(math('MULTIPLY',scr,.35),c,(.82,.62,.38))
             r=math('ADD',math('ADD',.26,math('MULTIPLY',cav,.35)),math('MULTIPLY',math('SUBTRACT',med,.5),.4));met=1.0
             h=math('ADD',math('MULTIPLY',fin,.25),math('MULTIPLY',scr,-.25));bd=.004
+        elif k=='mli':
+            # foil on foil on foil: quilted, taped at the seams, and crumpled by every hand that ever dressed it
+            sp=N.new('ShaderNodeSeparateXYZ');L.new(pan,sp.inputs[0]);PU,PV=sp.outputs[0],sp.outputs[1]
+            def cell(v,w):
+                f=math('FRACT',math('DIVIDE',v,w));return math('MULTIPLY',math('MULTIPLY',f,math('SUBTRACT',1,f)),4)
+            qa,qb=cell(PU,.50),cell(PV,.44);pil=math('POWER',math('MULTIPLY',ss(qa,0,.75),ss(qb,0,.75)),.5)
+            seamd=math('MINIMUM',qa,qb);tape=math('MULTIPLY',ss(qb,.13,.09),1.0);stitch=math('MULTIPLY',ss(seamd,.05,.02),ss(math('SINE',math('MULTIPLY',math('ADD',PU,PV),95)),.1,.5))
+            def crump(sc):
+                x=N.new('ShaderNodeTexVoronoi');x.feature='F1';x.distance='CHEBYCHEV';x.inputs['Scale'].default_value=sc;w=N.new('ShaderNodeMix');w.data_type='VECTOR'
+                a=N.new('ShaderNodeTexNoise');a.inputs['Scale'].default_value=sc*.6;L.new(co,a.inputs['Vector']);w.inputs[0].default_value=.16;L.new(co,w.inputs[4]);L.new(a.outputs[1],w.inputs[5]);L.new(w.outputs[1],x.inputs['Vector']);return x.outputs[0]
+            c1,c2=crump(3.1),crump(8.5)
+            c=mix(ss(big,.3,.7),(.88,.60,.24),(.72,.44,.15));c=mix(math('MULTIPLY',ss(med,.5,.75),.45),c,(.95,.76,.44));c=mix(math('MULTIPLY',tape,.75),c,(.60,.585,.55));c=mix(stitch,c,(.10,.06,.03));c=mix(math('MULTIPLY',cav,.75),c,(.10,.055,.02));c=mix(math('MULTIPLY',scr,.25),c,(1.0,.88,.62))
+            r=math('ADD',math('ADD',.20,math('MULTIPLY',tape,.22)),math('MULTIPLY',math('SUBTRACT',fin,.5),.16));met=1.0
+            h=math('ADD',math('MULTIPLY',pil,1.1),math('ADD',math('MULTIPLY',c1,.95),math('MULTIPLY',c2,.30)));h=math('ADD',h,math('MULTIPLY',tape,-.10));bd=.060
+        elif k=='rime':
+            # colder than the sky: what little gas there is lands on it, and stays
+            gz=N.new('ShaderNodeSeparateXYZ');L.new(geo.outputs['Normal'],gz.inputs[0]);fw=math('MULTIPLY',gz.outputs[2],-1)
+            fe=noise(16,6,.72);ff=noise(62,3,.7)
+            fr=ss(math('ADD',math('ADD',math('MULTIPLY',big,.55),math('MULTIPLY',fe,.55)),math('ADD',math('MULTIPLY',fw,.11),math('MULTIPLY',cav,.10))),.44,.66)
+            c=mix(ss(big,.35,.65),(.150,.160,.180),(.090,.098,.115));c=mix(math('MULTIPLY',edge,.6),c,(.50,.51,.53));c=mix(math('MULTIPLY',cav,.7),c,(.02,.022,.027));c=mix(math('MULTIPLY',fr,.93),c,mix(ss(ff,.3,.7),(.58,.65,.73),(.84,.88,.92)))
+            r=mf(fr,math('ADD',.30,math('MULTIPLY',math('SUBTRACT',med,.5),.3)),.86);met=math('SUBTRACT',.85,math('MULTIPLY',fr,.85),cl=True)
+            h=math('ADD',math('MULTIPLY',math('MULTIPLY',fr,math('ADD',fe,ff)),1.0),math('MULTIPLY',fin,.10));bd=.018
+        elif k=='coil':
+            sp=N.new('ShaderNodeSeparateXYZ');L.new(pan,sp.inputs[0]);w=math('ABSOLUTE',math('SINE',math('MULTIPLY',sp.outputs[C.get('wax',1)],C.get('wfr',150))));gap=ss(w,.42,.12)
+            c=mix(ss(big,.35,.68),(.64,.33,.15),(.42,.19,.085));c=mix(math('MULTIPLY',ss(med,.5,.72),.4),c,(.24,.12,.07));c=mix(math('MULTIPLY',gap,.9),c,(.030,.022,.020));c=mix(math('MULTIPLY',cav,.6),c,(.03,.022,.02));c=mix(math('MULTIPLY',ss(noise(20,4),.60,.74),.7),c,(.66,.72,.78))
+            r=math('ADD',math('ADD',.28,math('MULTIPLY',gap,.4)),math('MULTIPLY',math('SUBTRACT',med,.5),.3));met=math('SUBTRACT',.95,math('MULTIPLY',gap,.6))
+            h=math('ADD',math('MULTIPLY',w,1.0),math('MULTIPLY',fin,.1));bd=.010
+        elif k=='nick':
+            R2=math('SQRT',math('ADD',math('MULTIPLY',X,X),math('MULTIPLY',Y,Y)));tr=math('SINE',math('MULTIPLY',R2,420))
+            c=mix(ss(big,.35,.65),(.66,.655,.63),(.52,.52,.51));c=mix(math('MULTIPLY',cav,.8),c,(.04,.04,.045));c=mix(math('MULTIPLY',scr,.3),c,(.80,.80,.78));c=mix(math('MULTIPLY',ss(med,.62,.8),.35),c,(.36,.33,.29))
+            r=math('ADD',math('ADD',.15,math('MULTIPLY',math('SUBTRACT',med,.5),.16)),math('MULTIPLY',tr,.03));met=1.0
+            h=math('ADD',math('MULTIPLY',tr,.30),math('MULTIPLY',fin,.12));bd=.0015
         elif k=='lamp':
             c=(.10,.10,.10);r=.3;met=0.0;h=fin;bd=.001;heat=1.0
         else: # glass
