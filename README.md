@@ -196,7 +196,8 @@ speaks, then the world's name and the invitation. Not a screen capture: a line, 
 ### Out in the open
 
 Leave the track and nothing marks where it was. Your hands are always the stronger: steer, and you go where you like,
-as far as you like. Far enough out, for long enough, the track lets go of the nose too, and that is the drift. Take
+as far as you like. First you are told THE DRIFT, which is the warning. Keep pushing outwards long enough and the track
+lets go of the nose too, and that is THE OPEN. Take
 your hands off out there and after a moment you begin to fall back towards the place you set out for, slower than a
 pilot who flies it. Near the track nothing pulls at all. The shape is a fall; how hard it pulls is tuned, and far too
 strong.
