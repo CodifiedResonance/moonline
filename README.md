@@ -108,6 +108,11 @@ machine's, the hot thick mantle where everything slows, and at the bottom the di
 has almost no sun this far out and sails on the crosswind instead; PENDULUM goes heavy and banks the gusts it
 refuses; TRAWLER feeds on the hydrogen that thickens as you fall; VECTOR fights it all, and the deep is hot. The
 cargo is a sealed sphere of instruments, carried down under rising weight.
+You go in head first, so straight ahead is straight down and the Sun is directly behind you. Your shadow goes down ahead of
+you on the cloud, with a ring of colour round it: a glory, light turned back the way it came by the droplets, as pilots
+see it on Earth. Whether Neptune's cloud would make one is not known. The sky is the paler blue-green that a 2024 reworking of the Voyager pictures gives it,
+not the deep blue they were first printed in. Below the clouds there is the lamp, and now and then lightning a long way off;
+Voyager 2 heard what may have been lightning there. The diamonds are octahedra, the way they grow, and light is followed through them.
 
 Metronome's beam is radio, as the real one is: it is never drawn and the sky never flashes. You hear
 each pulse in the receiver and read it on a chart recorder at the bottom of the screen — the way Jocelyn
