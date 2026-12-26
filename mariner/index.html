@@ -92,7 +92,7 @@ canvas{display:block}
 #results.arrive>#resTitle{animation-delay:.1s}
 #results.arrive>#resSub{animation-delay:1.8s}
 #results.arrive>#fieldNote{animation-delay:2.6s}
-#results.arrive>#btnRelive,#results.arrive>#btnAgain,#results.arrive>#btnBack,#results.arrive>#resFoot{animation-delay:3.2s}
+#results.arrive>#btnRelive,#results.arrive>#doors,#results.arrive>#btnBack,#results.arrive>#resFoot{animation-delay:3.2s}
 @keyframes resIn{from{opacity:0}to{opacity:1}}
 @media (max-width:520px){#resTitle{font-size:16px}}
 /* the ending never runs off the glass: it sits in the middle when it fits, and scrolls when it does not */
@@ -111,7 +111,12 @@ canvas{display:block}
   font-family:inherit;font-size:13px;letter-spacing:.34em;cursor:pointer}
 #btnAgain.beside{white-space:nowrap;padding:12px 30px;letter-spacing:.26em}
 @media (max-width:520px){#btnAgain.beside{padding:12px 20px;letter-spacing:.18em}}
-#btnAgain:active{background:rgba(232,234,238,.14)}
+#btnAgain:active,#btnCrew:active{background:rgba(232,234,238,.14)}
+#doors{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
+#btnCrew[hidden]{display:none}
+#doors.two{align-items:stretch;padding:0 20px}
+#doors.two>button{flex:1 1 280px;max-width:340px;padding:13px 16px 12px;white-space:normal;background:none;border:1px solid rgba(232,234,238,.4);color:#e8eaee;font-family:inherit;font-size:12px;letter-spacing:.2em;line-height:1.5;cursor:pointer}
+#doors i{display:block;margin-top:5px;font-style:normal;font-size:10px;letter-spacing:.1em;line-height:1.6;color:rgba(232,234,238,.6)}
 #btnClip{display:none;margin:0 auto 10px;background:none;border:none;cursor:pointer;padding:8px 12px;font-family:inherit;font-size:11px;letter-spacing:.34em;color:rgba(214,228,242,.3);text-shadow:0 0 5px rgba(196,222,248,.7),0 0 14px rgba(196,222,248,.38),0 0 30px rgba(196,222,248,.18);filter:blur(.6px);transition:color .9s ease,filter .9s ease,text-shadow .9s ease,letter-spacing .9s ease}
 #btnClip:hover,#btnClip:focus-visible{color:rgba(240,246,252,.92);filter:none;letter-spacing:.3em;text-shadow:0 0 10px rgba(196,222,248,.3);outline:none}
 #results.arrive>#btnClip{animation-delay:3.2s}
@@ -301,7 +306,7 @@ body.cine #lbT,body.cine #lbB{height:10.5vh}
   <button id="btnPass" type="button">hand the machine on</button>
   <button id="btnClip" type="button">let it travel</button>
   <button id="btnRelive">RELIVE</button>
-  <button id="btnAgain">AGAIN</button>
+  <div id="doors"><button id="btnAgain">AGAIN</button><button id="btnCrew" hidden></button></div>
   <a id="btnBack" href="#">return to the descent &rsaquo;</a>
   <div id="resFoot" class="lbl">edition ii · the voyage</div>
 </div>
@@ -1067,9 +1072,7 @@ function updateCanyon(viewS){
 // gentler still for anyone who has asked their device for less motion
 const SOFT=(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)?0.5:1;
 
-// finish gate
-const gate=new THREE.Mesh(new THREE.TorusGeometry(15,0.35,10,64),matGlow(0xe8eaee,0.9));
-gate.material.fog=false; addWorld(gate,FINISH,canyonC(FINISH),4);   // out onto Chryse
+// no finish line is drawn. the engines go out, and the place is the end
 
 // a patch of sky darker than the dark. it is in every sky. nothing here says what it is.
 (function(){
@@ -1764,15 +1767,36 @@ $('btnLaunch').addEventListener('click',function(){initAudio();letGo();});
   window.addEventListener('keydown',function(e){if(e.code==='Escape')ask();});
 })();
 // the button says what is true: who will be beside you when you go back
-function againSay(){try{const b=$('btnAgain'),t=(HANDED)?'FLY BESIDE THEM':loadGhost()?'FLY BESIDE WHO YOU WERE':'AGAIN';
+// a clean machine goes straight back out. a hurt one is a choice: fly it as it is, or leave it with the crew.
+function hurtNow(){if(!machLive())return null;const n=machNow(player.def.key,Date.now());return n.scars.reduce(function(a,s){return a+s.w;},0)>=0.05?n:null;}
+function wellHasIt(){return false;}   // nothing came back to fly
+function againSay(){try{const b=$('btnAgain'),c=$('btnCrew'),n=wellHasIt()?null:hurtNow(),k=player&&player.def.key;
+  $('doors').classList.toggle('two',!!n);c.hidden=!n;
+  if(n){b.classList.remove('beside');b.innerHTML='FLY '+player.def.name+' AS IT IS<i>'+(function(){const L=[],W0=function(p){return n.scars.reduce(function(a,s){return a+(!p||s.p===p?s.w:0);},0);};if(0.04*W0('drive')+0.01*W0()>=0.005)L.push('slower');if(W0('wing')>=0.05)L.push('slower to turn');if(W0('nose')>=0.05)L.push('dust settles faster');return L.join(' \u00b7 ')||'you would barely feel it';})()+'</i>';
+    c.innerHTML='LEAVE IT WITH THE CREW<i>whole in '+(function(){const h=Math.max(1,Math.round(E2_DAY*(1-n.mend)/3600000));return h+' hour'+(h>1?'s':'');})()+' \u00b7 take another machine</i>';return;}
+  const t=wellHasIt()?'TAKE ANOTHER MACHINE':(HANDED)?'FLY BESIDE THEM':loadGhost()?'FLY BESIDE WHO YOU WERE':'AGAIN';
   b.textContent=t;b.classList.toggle('beside',t!=='AGAIN');}catch(e){}}
+// to the bay, with this one left behind: the next whole machine is standing there. the hurt one is still yours to take, one along.
+function toBay(){
+  try{sessionStorage.setItem('moonline.bay.'+TRACK_KEY,(player&&player.def.key)||VEHICLES[sel].key);}catch(e){}
+  window.location.reload();
+}
+$('btnCrew').addEventListener('click',function(e){e.stopPropagation();toBay();});
 // AGAIN means again: straight back to the countdown, same machine, same universe, your line beside you.
 function againNow(){
+  if(wellHasIt()){toBay();return;}
   try{sessionStorage.setItem('moonline.again.'+TRACK_KEY,(player&&player.def.key)||VEHICLES[sel].key);}catch(e){}
   window.location.reload();
 }
 $('btnAgain').addEventListener('click',function(e){e.stopPropagation();againNow();});
 setTimeout(function(){try{
+  const left=sessionStorage.getItem('moonline.bay.'+TRACK_KEY);sessionStorage.removeItem('moonline.bay.'+TRACK_KEY);
+  if(left&&phase==='grid'&&!WITNESSING&&!sessionStorage.getItem('moonline.again.'+TRACK_KEY)){
+    const n=VEHICLES.length,at=VEHICLES.map(function(v){return v.key;}).indexOf(left);let best=at,bm=-1;
+    for(let j=1;j<n;j++){const i=(at+j)%n,m=machNow(VEHICLES[i].key,Date.now()).mend;if(m>bm+1e-6){bm=m;best=i;}}
+    if(at>=0){sel=best;showVehicle();BAY.slide[sel]=0;}
+    return;
+  }
   const k=sessionStorage.getItem('moonline.again.'+TRACK_KEY);if(!k)return;
   sessionStorage.removeItem('moonline.again.'+TRACK_KEY);
   const i=VEHICLES.map(function(v){return v.key;}).indexOf(k);
@@ -2528,10 +2552,8 @@ function updateDone(dt){
      if(HANDED_MACH)cl+=' \u00b7 carried by '+(HANDED_MACH.hands+1)+' hands';
      resSub.innerHTML+='<div class="uCond">'+cl+'</div>';
      if(!HANDED_MACH&&!REPLAY&&!COND_LOCKED){
-       if(ec.s.length&&(nNew||!COND.s.length)){saveMach(p.def.key,{v:1,landed:Date.now(),scars:ec.s.map(function(s){return kept(s[0],s[1]/100);})});
-         resSub.innerHTML+='<div class="uLine">the crew has it now \u00b7 whole in 24 hours</div>';}
-       else if(ec.s.length){const mn=machNow(p.def.key,Date.now()),lh=Math.max(1,Math.round(E2_DAY*(1-mn.mend)/3600000));   /*CREWBACK*/ // back clean: the crew picks up where it stopped
-         resSub.innerHTML+='<div class="uLine">the crew has it back \u00b7 whole in '+lh+' hour'+(lh>1?'s':'')+'</div>';}
+       if(ec.s.length&&(nNew||!COND.s.length)){saveMach(p.def.key,{v:1,landed:Date.now(),scars:ec.s.map(function(s){return kept(s[0],s[1]/100);})});}
+       else if(ec.s.length){}   /*CREWBACK*/ // back clean: the crew picks up where it stopped
        else saveMach(p.def.key,null);}}
     (function(){const m=p.fTime;const sl=loadLine();
       try{$('btnClip').style.display='inline-block';}catch(e){}
