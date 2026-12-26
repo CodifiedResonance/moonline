@@ -201,6 +201,7 @@ body.clipping #comms,body.clipping #btnComms{display:none!important}
   transition:height 2.2s cubic-bezier(.2,.7,.2,1)}
 #lbT{top:0}#lbB{bottom:0}
 body.cine #lbT,body.cine #lbB{height:10.5vh}
+body.cine #boostBtn,body.cine #stick{display:none!important}   /* the flying is over: nothing left to press */
 #results{z-index:6}#relLbl{z-index:6}
 /* ---- the bay, refined ---- */
 #gNext{display:none!important}
@@ -2505,7 +2506,8 @@ function updateDone(dt){
   p.s+=(p.speed+(p.beamV||0))*dt;
   // THE HAND-OFF. for a breath the camera holds where it was; then it lets go of the machine.
   // the machine goes on into the world at its own speed; the camera drifts slower, and watches it go.
-  if(camS===null){camS=p.s;camGap=0;camV=p.speed;document.body.classList.add('cine');annEl.classList.remove('show');}
+  if(camS===null){const cd=camera.getWorldDirection(new THREE.Vector3()),cq=camera.position;HANDOFF=[cq.x-p.x,cq.y-p.y,cq.z,cq.x+cd.x*80-p.x,cq.y+cd.y*80-p.y,cq.z+cd.z*80];   // the ending starts from where you were watching, so the machine never leaves the glass
+    camS=p.s;camGap=0;camV=p.speed;boostBtn.style.display='none';document.body.classList.add('cine');annEl.classList.remove('show');}
   const relK=(doneT<1.0?0:Math.min(0.085,(doneT-1.0)*0.03));   // it pulls away from us slowly: we watch it go, we don't lose it
   camGap+=relK*p.speed*dt;camV=p.speed*(1-relK);   // the gap only ever opens: if the machine slows, so do we
   camS=p.s-camGap;
@@ -2524,9 +2526,10 @@ function updateDone(dt){
   const ak=clamp((doneT-0.2)/2.2,0,1),ae=ak*ak*(3-2*ak);   // the eye finds the machine before the body moves
   const cz=-(p.s-camS),side=(p.x>=0?1:-1),sway=0.2*ce;
   const lookK=clamp(doneT/2.6,0,1),lookE=lookK*lookK*(3-2*lookK),far0=Math.max(8,16-cz*0.38);   // and you look down
-  camera.position.set(lerp(p.x*0.4,p.x*0.6+side*(camera.aspect<0.8?4.5:12.5),ce)+fbm(t*0.21,7)*sway,
-    lerp(4.6+p.y*0.4,p.y+5.5+far0*0.10,ce)+fbm(t*0.17,8)*sway,lerp(16,cz*0.62+11,ce));   // alongside it first; then it pulls away from us
-  camera.lookAt(lerp(p.x*0.4,p.x,ae),lerp(lerp(1,-150,lookE),p.y+0.9-far0*0.20*lookE,ae),lerp(-400,cz-22,ae));
+  const H=HANDOFF;
+  camera.position.set(lerp(p.x+H[0],p.x-clamp(p.x*0.4,-6,6)+side*(camera.aspect<0.8?4.5:12.5),ce)+fbm(t*0.21,7)*sway,
+    lerp(p.y+H[1],p.y+5.5+far0*0.10,ce)+fbm(t*0.17,8)*sway,lerp(H[2],cz*0.62+11,ce));   // alongside it first; then it pulls away from us
+  camera.lookAt(lerp(p.x+H[3],p.x,ae),lerp(p.y+H[4],p.y+0.9-far0*0.20*lookE,ae),lerp(H[5],cz-22,ae));
   camera.fov=lerp(camera.fov,lerp(60,42,ce),dt*1.5);camera.updateProjectionMatrix();
   // the engine is off. its hum decays below and is not re-lit.
   lightLevel+=(0.32-lightLevel)*Math.min(1,dt);
@@ -3170,7 +3173,7 @@ async function clipDone(){
     $('clipNo').addEventListener('click',function(e){e.stopPropagation();clipCancel();});
   },80);
 })();
-let camS=null,camV=0,camGap=0,coolT=0;   // where the camera stands after the hand-off, and how fast it still drifts
+let camS=null,HANDOFF=null,camV=0,camGap=0,coolT=0;   // where the camera stands after the hand-off, and how fast it still drifts
 let simAcc=0;
 function tick(){
   window.requestAnimationFrame(tick);
