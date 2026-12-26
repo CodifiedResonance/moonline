@@ -191,8 +191,8 @@ function sun(o,p){   // p: core, edge, glow colours; grain, spots, flat (how obl
 // GJ 436 b, the size of Neptune, so close to its star that its sky is coming off. You start beside it and ride out on what it is losing.
 // True: the planet, the small red star, and a cloud of hydrogen many times wider than the planet. Tuned: you could not see that gas. It shows only in ultraviolet.
 function behemoth(o){
-  const U={uP:{value:new V3()},uR:{value:4200},uS:{value:new V3(0,0,-1)},uCam:{value:new V3()},uDen:{value:1},uW:{value:0},uS0:{value:0},uBr:{value:0},uIn:{value:0}};
-  const m=dome(NOISE+`uniform vec3 uP,uS,uCam;uniform float uR,uT,uDen,uW,uS0,uBr,uIn;varying vec3 vD;
+  const U={uP:{value:new V3()},uR:{value:4200},uS:{value:new V3(0,0,-1)},uCam:{value:new V3()},uDen:{value:1},uW:{value:0},uS0:{value:0},uBr:{value:0},uIn:{value:0},uOut:{value:0},uPd:{value:new V3(0,0,1)},uPx:{value:new V3(1,0,0)},uPy:{value:new V3(0,1,0)}};
+  const m=dome(NOISE+`uniform vec3 uP,uS,uCam;uniform float uR,uT,uDen,uW,uS0,uBr,uIn,uOut;uniform vec3 uPd,uPx,uPy;varying vec3 vD;
     float bands(vec3 n){float w=(n3(n*vec3(2.2,3.0,2.2)+vec3(uT*0.004,0.0,0.0))-0.5);float y=n.y+w*0.10+(n3(n*vec3(7.0,11.0,7.0))-0.5)*0.035;return n3(vec3(y*7.0,1.0,1.0))*0.55+n3(vec3(y*19.0,4.0,1.0))*0.30+n3(vec3(y*47.0,9.0,2.0)+n*vec3(1.5,0.0,1.5))*0.15;}
     void main(){vec3 d=normalize(vD);vec3 oc=uCam-uP;float b=dot(oc,d),c0=dot(oc,oc);float near2=c0-b*b;float R2=uR*uR;float h=R2-near2;float pr=sqrt(max(0.0,near2))/uR;     // how close this line of sight passes
       float ah=b<0.0?1.0:0.0;vec3 col=vec3(0.0);float al=0.0;
@@ -214,13 +214,23 @@ function behemoth(o){
       vec3 gas=mix(vec3(0.115,0.155,0.40),vec3(0.36,0.40,0.70),g*g)*g*env*(0.30+0.36*uDen)*(0.75+0.35*uBr);float toS=pow(max(0.0,dot(d,uS)),5.0);gas+=vec3(0.52,0.22,0.17)*g*toS*0.16;
       float ga=clamp(g*env*0.42*uDen,0.0,0.5);
       col=col*(1.0-ga*0.55)+gas*uIn;al=max(al,ga*uIn);
+      // and all of it, from outside. you have been in this the whole time
+      if(uOut>0.0){float cz=dot(d,uPd);if(cz>0.12){vec2 a=vec2(dot(d,uPx),dot(d,uPy))/cz;float x=a.x,xp=0.5*(x+sqrt(x*x+0.0030));float yc=0.05*xp+0.30*xp*xp;float w=0.046+0.47*pow(xp,0.78);
+        float y=(a.y-yc)/w;float r0=length(vec2(min(0.0,x)*1.25,a.y));float body=exp(-y*y*(y<0.0?1.7:1.15))*(1.0-exp(-(x+0.050)*38.0))*step(-0.050,x);
+        float hd=exp(-pow(length(vec2(x-0.012,a.y))/0.050,1.4));
+        vec2 q=vec2(x/(0.25+0.5*xp)*1.6-uT*0.020,y*1.5);float g1=n3(vec3(q*vec2(1.1,1.5),uT*0.010)),g2=n3(vec3(q*vec2(2.1,4.6)+g1*1.6,3.0)),g3=n3(vec3(q*vec2(4.0,13.0)+g2*2.2,7.0));
+        float th=smoothstep(0.26,0.86,g1*0.44+g2*0.34+g3*0.22);float dn=body*(0.16+0.95*th)*exp(-xp*0.80)*smoothstep(0.12,0.40,cz)+hd*0.40;
+        vec3 cc=mix(vec3(0.115,0.150,0.400),vec3(0.42,0.46,0.86),th*0.75+hd*0.25)*dn*0.74;cc*=1.0-smoothstep(0.0,0.03,1.0-pr)*step(b,0.0);cc+=vec3(0.50,0.17,0.13)*dn*exp(-length(a-vec2(-0.15,0.030))*5.0)*0.55;      // the star's own colour in it, nearest the star
+        float ca=clamp(dn*0.34,0.0,0.6)*uOut;col=col*(1.0-ca*0.5)+cc*uOut;al=max(al,ca);}}
       gl_FragColor=vec4(col,1.0);
       #include <tonemapping_fragment>
       gl_FragColor.a=al;}`,U,-20,PREMUL);
   m.visible=false;later(function(){hide([o.planet]);m.visible=true;});
   sun(o,{core:[1.22,0.42,0.20],edge:[0.72,0.115,0.045],glow:[0.95,0.23,0.11],grain:0.34,spots:1});
-  FR.push(function(s,cam){U.uP.value.set(-5650,-1150,-(6300-s));U.uCam.value.copy(cam.position);U.uS.value.copy(o.star.position).sub(cam.position).normalize();
-    U.uDen.value=Math.min(1.2,o.den());U.uW.value=o.wind();U.uS0.value=s;U.uBr.value=Math.sin(O.t()*0.75);U.uIn.value=1;});
+  FR.push(function(s,cam){U.uP.value.set(-5650,-1150,-(6300-s));const ou=o.out?o.out():0;if(ou>0){const q=Math.min(1,ou/3.0);U.uP.value.multiplyScalar(1+(12.5*q*q*(3-2*q))+Math.min(9,Math.max(0,ou-3))*0.30);}U.uCam.value.copy(cam.position);U.uS.value.copy(o.star.position).sub(cam.position).normalize();
+    U.uDen.value=Math.min(1.2,o.den());U.uW.value=o.wind();U.uS0.value=s;U.uBr.value=Math.sin(O.t()*0.75);U.uIn.value=1-Math.min(1,ou/2.6);const lit=ou>2.6;const oo=Math.max(0,Math.min(1,(ou-2.0)/3.2));U.uOut.value=oo*oo*(3-2*oo);
+    U.uPd.value.copy(U.uP.value).sub(cam.position).normalize();U.uPx.value.crossVectors(U.uPd.value,new V3(0,1,0)).normalize();U.uPy.value.crossVectors(U.uPx.value,U.uPd.value);
+    if(lit)U.uS.value.copy(U.uPx.value).multiplyScalar(-0.86).addScaledVector(U.uPy.value,0.20).addScaledVector(U.uPd.value,0.25).normalize();});
 }
 
 // ---------------------------------------------------------------- RINGFALL

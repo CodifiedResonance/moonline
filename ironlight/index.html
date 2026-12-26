@@ -324,7 +324,7 @@ body.cine #boostBtn,body.cine #stick{display:none!important}   /* the flying is 
 <script src="../machines/machines.js?v=7"></script>
 <script src="../machines/sky.js?v=6"></script>
 <script src="../machines/atoms.js?v=1"></script>
-<script src="../machines/deck.js?v=3"></script>
+<script src="../machines/deck.js?v=4"></script>
 <script>/*GAME*/
 'use strict';
 (function(){
@@ -1368,6 +1368,7 @@ function warpEntry(){
     o.connect(g);g.connect(fxBus);o.start(now);o.stop(now+1);
   }catch(e){}
 }
+function endTone(){if(!actx||!noiseBuf||!fxBus)return;try{const now=actx.currentTime;nz(now,7,'lowpass',190,38,0.7,0.55,0,0.9);nz(now+2.2,9,'bandpass',900,420,0.5,0.035,0.2,3.5);}catch(e){}}
 function finishTone(){hullThud(58,26,1.3,0.13,0.05);}   // arriving: the drive spools down through the frame
 
 // ------------------------------------------------------------ DOM
@@ -1720,7 +1721,7 @@ try{if(window.MOONMACHINES)window.MOONMACHINES.begin(renderer,function(){return 
 try{if(window.MOONSKY){window.MOONSKY.begin('ironlight',{scene:scene,renderer:renderer,galaxy:galaxy,galaxyDim:0.45,sunGlow:sunGlow,stars:[stars1,stars2],motes:[],light:function(){return lightLevel;},busy:function(){return phase!=='grid'&&phase!=='done';}});
   const f0=scene.onBeforeRender;scene.onBeforeRender=function(r,sc,cam){f0.call(scene,r,sc,cam);window.MOONSKY.frame(SKYS,cam);};}}catch(e){}
 let DECKS=0;
-try{if(window.MOONDECK){window.MOONDECK.begin({scene:scene,renderer:renderer,surface:surface,star:star,halo:starHalo,behind:[],motes:[iceMat,dust.material],light:function(){return lightLevel;},glare:function(){return glareLvl;},busy:function(){return phase!=='grid'&&phase!=='done';}});
+try{if(window.MOONDECK){window.MOONDECK.begin({finish:FINISH,scene:scene,renderer:renderer,surface:surface,star:star,halo:starHalo,behind:[],motes:[iceMat,dust.material],light:function(){return lightLevel;},glare:function(){return glareLvl;},busy:function(){return phase!=='grid'&&phase!=='done';}});
   const f1=scene.onBeforeRender;scene.onBeforeRender=function(r,sc,cam){f1.call(scene,r,sc,cam);window.MOONDECK.frame(DECKS,cam);};}}catch(e){}
 let t=0,raceT=0,cdT=0,cdStep=-1,doneT=0,resShown=false;
 let driftT=0,driftK=0,driftOn=false,raceWentOn=false;   // THE DRIFT: the game within the game
@@ -1804,6 +1805,7 @@ function placeWorld(viewS){
   const rise=clamp(prog/0.52,0,1),fall=clamp((prog-0.66)/0.34,0,1);
   star.position.set(lerp(lerp(1700,420,rise),-1500,fall),
                     lerp(lerp(-380,720,rise),240,fall),-3400);
+  {const q=clamp((viewS-FINISH+2300)/2900,0,1);star.position.y-=1750*q*q*(3-2*q);}   // and at the end it goes down
   const ss=lerp(lerp(0.7,1.5,rise),0.9,fall);
   star.scale.set(ss,ss*0.82,ss);   // oblate: it spins too fast to be round
   starHalo.position.set(star.position.x,star.position.y,star.position.z);
@@ -2332,7 +2334,7 @@ function updateRace(dt){
   // finish
   if(p.s>=FINISH){
     p.finished=true;p.fTime=raceT;finishOrder.push(p);
-    finishTone();if(!(typeof lost!=='undefined'&&lost))COMMS.ev('finish');phase='done';doneT=0;resShown=false;
+    finishTone();endTone();if(!(typeof lost!=='undefined'&&lost))COMMS.ev('finish');phase='done';doneT=0;resShown=false;
     flashEl.style.opacity=0;
   }
 }
@@ -2362,16 +2364,15 @@ function updateDone(dt){
   // the camera falls back and to the side, the lens lengthens, and the machine is out there on its own
   const ck=clamp((doneT-0.6)/3.8,0,1),ce=ck*ck*(3-2*ck);
   const ak=clamp((doneT-0.2)/2.2,0,1),ae=ak*ak*(3-2*ak);   // the eye finds the machine before the body moves
-  const cz=-(p.s-camS),side=(p.x>=0?1:-1),sway=0.2*ce;
-  const lookY=lerp(1,44,Math.min(1,doneT*0.25));
+  const cz=-(p.s-camS),side=1,sway=0.2*ce;   // toward where the star went down
   const H=HANDOFF;
   camera.position.set(lerp(p.x+H[0],p.x-clamp(p.x*0.4,-6,6)+side*(camera.aspect<0.8?4.5:12.5),ce)+fbm(t*0.21,7)*sway,
     lerp(p.y+H[1],p.y+1.4-clamp(p.y*0.4,-5,5),ce)+fbm(t*0.17,8)*sway,lerp(H[2],cz*0.62+11,ce));   // alongside it first; then it pulls away from us
-  camera.lookAt(lerp(p.x+H[3],p.x,ae),lerp(p.y+H[4],p.y+0.9+lookY*0.06,ae),lerp(H[5],cz-22,ae));
+  camera.lookAt(lerp(p.x+H[3],p.x,ae),lerp(p.y+H[4],p.y+1.2-0.05*cz,ae),lerp(H[5],cz-22,ae));
   camera.fov=lerp(camera.fov,lerp(60,42,ce),dt*1.5);camera.updateProjectionMatrix();
   // the engine is off. its hum decays below and is not re-lit.
-  lightLevel+=(0.42-lightLevel)*Math.min(1,dt);
-  warmLvl+=(0.5-warmLvl)*Math.min(1,dt);
+  lightLevel+=(0.10-lightLevel)*Math.min(1,dt*0.9);
+  warmLvl+=(0.12-warmLvl)*Math.min(1,dt*0.9);
   ambientL.intensity=0.9*lightLevel;warmL.intensity=1.1*warmLvl;sun.intensity=1.2*lightLevel;
   heat=Math.max(0,heat-12*dt);
   heatFill.style.width=(heat/HEAT_MAX*100)+'%';heatFill.classList.toggle('over',heat>100);
@@ -2381,7 +2382,7 @@ function updateDone(dt){
   if(actx){engGain.gain.value*=(1-Math.min(1,dt*1.4));windGain.gain.value*=(1-Math.min(1,dt*1.4));
     if(driftGain)driftGain.gain.value*=(1-Math.min(1,dt*1.2));}
   hudEl.style.opacity=String(Math.max(0,1-doneT*0.8));
-  if(!resShown&&doneT>5.4){
+  if(!resShown&&doneT>9.6){   // there is something to look at first
     resShown=true;
     try{$('btnLeave').style.display='none';$('btnRestart').style.display='none';}catch(e){}
     try{const bk0=$('btnBack');
@@ -2892,7 +2893,7 @@ function clipFrame(){
     if(phase==='race'&&seg&&simTick>=seg[1]){CLIP.segI++;if(CLIP.segI<job.picks.length)clipSeek(job.picks[CLIP.segI][0]);}
     if(phase==='done'){
       const h=1280*0.105*Math.min(1,doneT/2.2);c.fillStyle='#000';c.fillRect(0,0,720,h);c.fillRect(0,1280-h,720,h);
-      if(doneT>4.6){CLIP.stage='cards';CLIP.c0=now;}
+      if(doneT>8.4){CLIP.stage='cards';CLIP.c0=now;}
     }
   }
   if(CLIP.stage==='cards'){

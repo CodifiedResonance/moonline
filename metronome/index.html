@@ -230,6 +230,7 @@ body.cine #boostBtn,body.cine #stick{display:none!important}   /* the flying is 
 }
 #chart{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);width:min(340px,46vw);pointer-events:none}
 #chartC{display:block;width:100%;height:56px}
+#lastChart{position:fixed;left:0;right:0;bottom:15vh;width:100%;height:110px;opacity:0;pointer-events:none;z-index:4;transition:opacity 1.6s ease}
 #chartLbl{font-size:8.5px;letter-spacing:.26em;color:rgba(232,234,238,.34);text-align:center;margin-top:3px;text-transform:uppercase}
 @media (max-width:600px){#chart{top:104px;bottom:auto;width:58vw}#announce{top:200px}#btnRestart{right:160px}}
 #hudBeat{font-size:10px;letter-spacing:.2em;color:rgba(200,222,255,.62);margin-left:14px}
@@ -299,6 +300,7 @@ body.cine #boostBtn,body.cine #stick{display:none!important}   /* the flying is 
 <div id="relLbl"></div>
 <div id="lineNote"></div>
 <div id="clipPanel"></div>
+<canvas id="lastChart"></canvas>
 <div id="results">
   <div id="resTitle"></div>
   <div id="resSub"></div>
@@ -2406,6 +2408,8 @@ function updateRace(dt){
   }
 }
 
+let LASTD=null;
+function beatLeft(){return Math.exp(-Math.max(0,doneT-0.4)/2.5);}
 function updateDone(dt){
   raceT+=dt;doneT+=dt;
   const p=player;
@@ -2416,7 +2420,7 @@ function updateDone(dt){
   // the machine goes on into the world at its own speed; the camera drifts slower, and watches it go.
   if(camS===null){const cd=camera.getWorldDirection(new THREE.Vector3()),cq=camera.position;HANDOFF=[cq.x-p.x,cq.y-p.y,cq.z,cq.x+cd.x*80-p.x,cq.y+cd.y*80-p.y,cq.z+cd.z*80];   // the ending starts from where you were watching, so the machine never leaves the glass
     camS=p.s;camGap=0;camV=p.speed;boostBtn.style.display='none';document.body.classList.add('cine');annEl.classList.remove('show');}
-  const relK=(doneT<1.0?0:Math.min(0.065,(doneT-1.0)*0.03));   // it pulls away from us slowly: we watch it go, we don't lose it
+  const relK=(doneT<1.0?0:Math.min(0.085,(doneT-1.0)*0.03));   // it pulls away from us slowly: we watch it go, we don't lose it
   camGap+=relK*p.speed*dt;camV=p.speed*(1-relK);   // the gap only ever opens: if the machine slows, so do we
   camS=p.s-camGap;
   // the hull ticks as it cools
@@ -2451,7 +2455,10 @@ function updateDone(dt){
   if(actx){engGain.gain.value*=(1-Math.min(1,dt*1.4));windGain.gain.value*=(1-Math.min(1,dt*1.4));
     if(driftGain)driftGain.gain.value*=(1-Math.min(1,dt*1.2));}
   hudEl.style.opacity=String(Math.max(0,1-doneT*0.8));
-  if(!resShown&&doneT>5.4){
+  // the beat gets fainter behind you. the words come where the next one would have been
+  const b9=beamOn(t,p.s,p.x,p.y),on9=(LASTD!==null&&LASTD<0&&b9.d>=0&&b9.d-LASTD<1);LASTD=b9.d;
+  if(on9&&!WITNESSING){const q=beatLeft();if(q>0.02)pulseThump(b9.str*(0.25+0.75*b9.on)*1.6*q);}
+  if(!resShown&&((doneT>9.4&&on9)||doneT>11.4)){
     resShown=true;
     try{$('btnLeave').style.display='none';$('btnRestart').style.display='none';}catch(e){}
     try{const bk0=$('btnBack');
@@ -3022,7 +3029,7 @@ function clipFrame(){
     if(phase==='race'&&seg&&simTick>=seg[1]){CLIP.segI++;if(CLIP.segI<job.picks.length)clipSeek(job.picks[CLIP.segI][0]);}
     if(phase==='done'){
       const h=1280*0.105*Math.min(1,doneT/2.2);c.fillStyle='#000';c.fillRect(0,0,720,h);c.fillRect(0,1280-h,720,h);
-      if(doneT>4.6){CLIP.stage='cards';CLIP.c0=now;}
+      if(doneT>8.6){CLIP.stage='cards';CLIP.c0=now;}
     }
   }
   if(CLIP.stage==='cards'){
@@ -3162,7 +3169,7 @@ function tick(){
   }else renderer.render(scene,camera);
   if(shook)camera.quaternion.copy(_shQ);
   if(phase==='grid')renderPreview();
-  if(phase==='race'||phase==='done'||phase==='count')drawChart(dt);
+  if(phase==='race'||phase==='done'||phase==='count')drawChart(dt);drawLast(dt);
   if(CLIP&&CLIP.ctx&&(CLIP.stage==='film'||CLIP.stage==='cards'))clipFrame();
   if(lead){
     scene.position.z=0;
@@ -3195,6 +3202,23 @@ function drawChart(dt){
     if(x<W-2){g.strokeStyle='rgba(217,187,120,'+(0.25+0.45*bo.str).toFixed(2)+')';g.lineWidth=1.5;
       g.beginPath();g.moveTo(x,base-10);g.lineTo(x,base+6);g.stroke();}
   }
+}
+// the last of the chart: the whole width of the dark, and the pen still running. each beat is a little nearer the noise,
+// until there is only noise. that is how it was found: a bit of scruff.
+const LC={n:1000,buf:null,c:null,g:null,acc:0,z:0,head:0,on:false};
+function drawLast(dt){
+  if(phase!=='done'){if(LC.on){LC.on=false;LC.buf=null;if(LC.c)LC.c.style.opacity='0';}return;}
+  if(!player)return;if(!LC.c){LC.c=$('lastChart');if(!LC.c||!LC.c.getContext)return;LC.g=LC.c.getContext('2d');}
+  const r=Math.min(2,window.devicePixelRatio||1),W=Math.round(window.innerWidth*r),H=Math.round(110*r);if(LC.c.width!==W||LC.c.height!==H){LC.c.width=W;LC.c.height=H;}
+  if(!LC.buf){LC.buf=new Float32Array(LC.n);for(let i=0;i<CH.buf.length;i++)LC.buf[LC.n-CH.buf.length+i]=CH.buf[(CH.head+i)%CH.buf.length];for(let i=0;i<LC.n-CH.buf.length;i++){LC.z=LC.z*0.55+(Math.random()-0.5)*0.9;LC.buf[i]=LC.z*0.045;}LC.head=0;LC.on=true;}
+  const bo=beamOn(t,player.s,player.x,player.y);LC.acc+=Math.min(dt,0.1);
+  while(LC.acc>=0.02){LC.acc-=0.02;LC.z=LC.z*0.55+(Math.random()-0.5)*0.9;LC.buf[LC.head]=Math.sqrt(bo.on)*(0.35+0.65*bo.str)*beatLeft()+LC.z*0.050;LC.head=(LC.head+1)%LC.n;}
+  const g=LC.g,base=H*0.80,sx=3.0*r*Math.max(0.55,Math.min(1,window.innerWidth/1280)),pen=W*0.72;g.clearRect(0,0,W,H);
+  g.strokeStyle='rgba(232,234,238,.07)';g.lineWidth=r;g.beginPath();g.moveTo(0,base);g.lineTo(W,base);g.stroke();
+  g.strokeStyle='rgba(232,234,238,.80)';g.lineWidth=1.5*r;g.lineJoin='round';g.beginPath();let f=true;
+  for(let k=0;k<LC.n;k++){const x=pen-k*sx;if(x<-4)break;const y=base-LC.buf[(LC.head-1-k+LC.n*2)%LC.n]*H*0.95;if(f){g.moveTo(x,y);f=false;}else g.lineTo(x,y);}
+  g.stroke();g.fillStyle='rgba(232,234,238,.95)';g.beginPath();g.arc(pen,base-LC.buf[(LC.head-1+LC.n)%LC.n]*H*0.95,2.4*r,0,7);g.fill();
+  LC.c.style.opacity=resShown?'0.16':(doneT>0.5?'0.95':'0');
 }
 // ---------------- speed, as it is seen ----------------
 function updateSpeedFeel(dt){
