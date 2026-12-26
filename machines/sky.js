@@ -190,9 +190,13 @@ function sun(o,p){   // p: core, edge, glow colours; grain, spots, flat (how obl
 // ---------------------------------------------------------------- THE BEHEMOTH
 // GJ 436 b, the size of Neptune, so close to its star that its sky is coming off. You start beside it and ride out on what it is losing.
 // True: the planet, the small red star, and a cloud of hydrogen many times wider than the planet. Tuned: you could not see that gas. It shows only in ultraviolet.
+const BRE=`uniform vec3 uS;uniform float uT,uA,uF,uC,uRun;varying vec3 vD;
+vec3 flow(vec3 d){float cz=-d.z;vec2 u=d.xy;float su=length(u);return vec3(atan(su,cz),u/max(su,1e-4));}     // how far round from dead ahead, and which way
+`;
 function behemoth(o){
-  const U={uP:{value:new V3()},uR:{value:4200},uS:{value:new V3(0,0,-1)},uCam:{value:new V3()},uDen:{value:1},uW:{value:0},uS0:{value:0},uBr:{value:0},uIn:{value:0},uOut:{value:0},uPd:{value:new V3(0,0,1)},uPx:{value:new V3(1,0,0)},uPy:{value:new V3(0,1,0)}};
-  const m=dome(NOISE+`uniform vec3 uP,uS,uCam;uniform float uR,uT,uDen,uW,uS0,uBr,uIn,uOut;uniform vec3 uPd,uPx,uPy;varying vec3 vD;
+  const B={uS:{value:new V3(0,0,-1)},uA:{value:0},uF:{value:9},uC:{value:9},uRun:{value:0},uOp:{value:0}};
+  const U={uP:{value:new V3()},uR:{value:4200},uS:{value:new V3(0,0,-1)},uCam:{value:new V3()},uDen:{value:1},uW:{value:0},uS0:{value:0},uBr:{value:0},uIn:{value:0}};
+  const m=dome(NOISE+`uniform vec3 uP,uS,uCam;uniform float uR,uT,uDen,uW,uS0,uBr,uIn;varying vec3 vD;
     float bands(vec3 n){float w=(n3(n*vec3(2.2,3.0,2.2)+vec3(uT*0.004,0.0,0.0))-0.5);float y=n.y+w*0.10+(n3(n*vec3(7.0,11.0,7.0))-0.5)*0.035;return n3(vec3(y*7.0,1.0,1.0))*0.55+n3(vec3(y*19.0,4.0,1.0))*0.30+n3(vec3(y*47.0,9.0,2.0)+n*vec3(1.5,0.0,1.5))*0.15;}
     void main(){vec3 d=normalize(vD);vec3 oc=uCam-uP;float b=dot(oc,d),c0=dot(oc,oc);float near2=c0-b*b;float R2=uR*uR;float h=R2-near2;float pr=sqrt(max(0.0,near2))/uR;     // how close this line of sight passes
       float ah=b<0.0?1.0:0.0;vec3 col=vec3(0.0);float al=0.0;
@@ -214,23 +218,34 @@ function behemoth(o){
       vec3 gas=mix(vec3(0.115,0.155,0.40),vec3(0.36,0.40,0.70),g*g)*g*env*(0.30+0.36*uDen)*(0.75+0.35*uBr);float toS=pow(max(0.0,dot(d,uS)),5.0);gas+=vec3(0.52,0.22,0.17)*g*toS*0.16;
       float ga=clamp(g*env*0.42*uDen,0.0,0.5);
       col=col*(1.0-ga*0.55)+gas*uIn;al=max(al,ga*uIn);
-      // and all of it, from outside. you have been in this the whole time
-      if(uOut>0.0){float cz=dot(d,uPd);if(cz>0.12){vec2 a=vec2(dot(d,uPx),dot(d,uPy))/cz;float x=a.x,xp=0.5*(x+sqrt(x*x+0.0030));float yc=0.05*xp+0.30*xp*xp;float w=0.046+0.47*pow(xp,0.78);
-        float y=(a.y-yc)/w;float r0=length(vec2(min(0.0,x)*1.25,a.y));float body=exp(-y*y*(y<0.0?1.7:1.15))*(1.0-exp(-(x+0.050)*38.0))*step(-0.050,x);
-        float hd=exp(-pow(length(vec2(x-0.012,a.y))/0.050,1.4));
-        vec2 q=vec2(x/(0.25+0.5*xp)*1.6-uT*0.020,y*1.5);float g1=n3(vec3(q*vec2(1.1,1.5),uT*0.010)),g2=n3(vec3(q*vec2(2.1,4.6)+g1*1.6,3.0)),g3=n3(vec3(q*vec2(4.0,13.0)+g2*2.2,7.0));
-        float th=smoothstep(0.26,0.86,g1*0.44+g2*0.34+g3*0.22);float dn=body*(0.16+0.95*th)*exp(-xp*0.80)*smoothstep(0.12,0.40,cz)+hd*0.40;
-        vec3 cc=mix(vec3(0.115,0.150,0.400),vec3(0.42,0.46,0.86),th*0.75+hd*0.25)*dn*0.74;cc*=1.0-smoothstep(0.0,0.03,1.0-pr)*step(b,0.0);cc+=vec3(0.50,0.17,0.13)*dn*exp(-length(a-vec2(-0.15,0.030))*5.0)*0.55;      // the star's own colour in it, nearest the star
-        float ca=clamp(dn*0.34,0.0,0.6)*uOut;col=col*(1.0-ca*0.5)+cc*uOut;al=max(al,ca);}}
       gl_FragColor=vec4(col,1.0);
       #include <tonemapping_fragment>
       gl_FragColor.a=al;}`,U,-20,PREMUL);
   m.visible=false;later(function(){hide([o.planet]);m.visible=true;});
   sun(o,{core:[1.22,0.42,0.20],edge:[0.72,0.115,0.045],glow:[0.95,0.23,0.11],grain:0.34,spots:1});
-  FR.push(function(s,cam){U.uP.value.set(-5650,-1150,-(6300-s));const ou=o.out?o.out():0;if(ou>0){const q=Math.min(1,ou/3.0);U.uP.value.multiplyScalar(1+(12.5*q*q*(3-2*q))+Math.min(9,Math.max(0,ou-3))*0.30);}U.uCam.value.copy(cam.position);U.uS.value.copy(o.star.position).sub(cam.position).normalize();
-    U.uDen.value=Math.min(1.2,o.den());U.uW.value=o.wind();U.uS0.value=s;U.uBr.value=Math.sin(O.t()*0.75);U.uIn.value=1-Math.min(1,ou/2.6);const lit=ou>2.6;const oo=Math.max(0,Math.min(1,(ou-2.0)/3.2));U.uOut.value=oo*oo*(3-2*oo);
-    U.uPd.value.copy(U.uP.value).sub(cam.position).normalize();U.uPx.value.crossVectors(U.uPd.value,new V3(0,1,0)).normalize();U.uPy.value.crossVectors(U.uPx.value,U.uPd.value);
-    if(lit)U.uS.value.copy(U.uPx.value).multiplyScalar(-0.86).addScaledVector(U.uPy.value,0.20).addScaledVector(U.uPd.value,0.25).normalize();});
+  FR.push(function(s,cam){U.uP.value.set(-5650,-1150,-(6300-s));U.uCam.value.copy(cam.position);U.uS.value.copy(o.star.position).sub(cam.position).normalize();
+    U.uDen.value=Math.min(1.2,o.den());U.uW.value=o.wind();U.uS0.value=s;U.uBr.value=Math.sin(O.t()*0.75);
+    // the last breath: it comes up from behind and closes over you, stars and all. then it goes on ahead without you
+    const F=o.finish||1e9,ss=function(a,b,x){const k=Math.max(0,Math.min(1,(x-a)/(b-a)));return k*k*(3-2*k);},ou=o.out?o.out():0,cl=Math.max(0,Math.min(1,(ou-0.7)/6.3));
+    B.uA.value=ou>0?1:ss(F-3000,F-2400,s);B.uF.value=2.9*(1-ss(F-2900,F-500,s))-0.5;B.uC.value=ou>0.7?2.75*Math.pow(1-cl,1.55)-0.22*cl:9;B.uRun.value=s*0.0011;B.uS.value.copy(U.uS.value);V.visible=B.uA.value>0&&cl<1;D.visible=ou>0.7||V.visible;
+    U.uIn.value=ou>0?Math.max(0,1-ou/1.2):1;B.uOp.value=ou>0?1:0;});
+  // what it had been hiding the whole way
+  const D=dome(NOISE+BRE+`uniform float uOp;float PX=0.001;
+    float stars(vec3 d,float n,float th){vec3 a=abs(d);vec2 q;float f;if(a.x>a.y&&a.x>a.z){q=d.yz/a.x;f=d.x>0.0?0.0:1.0;}else if(a.y>a.z){q=d.xz/a.y;f=d.y>0.0?2.0:3.0;}else{q=d.xy/a.z;f=d.z>0.0?4.0:5.0;}
+      q=(q*0.5+0.5)*n;vec2 i=floor(q)+f*71.0;float r=h2(i);if(r<th)return 0.0;vec2 o=vec2(h2(i+3.7),h2(i+9.1))*0.6+0.2;float w=max(0.05,PX*n*0.60);float e=length(fract(q)-o);return exp(-e*e/(w*w)*1.4)*pow((r-th)/(1.0-th),3.0);}
+    void main(){vec3 d=normalize(vD);PX=clamp(max(length(dFdx(d)),length(dFdy(d))),0.0002,0.02);vec3 g=flow(d);float open=uOp*smoothstep(uC-0.10,uC+0.45,g.x);
+      float bd=dot(d,normalize(vec3(0.42,0.80,0.43)));float band=exp(-13.0*bd*bd);float a=n3(d*3.1+4.0)*0.55+n3(d*7.3+1.7)*0.28+n3(d*17.0)*0.17;float lane=smoothstep(0.36,0.62,a+abs(bd+0.03)*1.3);
+      vec3 c=vec3(0.94,0.96,1.0)*(stars(d,84.0,0.88)*0.95+stars(d,190.0,0.84)*0.62*(0.6+1.5*band*lane))+vec3(0.95,0.94,1.0)*stars(d,410.0,0.78)*0.46*(0.12+band*(0.2+lane));
+      c+=vec3(0.028,0.027,0.031)*band*(0.08+0.92*lane)*(0.25+1.5*a*a);gl_FragColor=vec4(c*open,0.0);}`,B,-22,PREMUL);D.material.extensions={derivatives:true};D.visible=false;
+  const V=dome(NOISE+BRE+`void main(){vec3 d=normalize(vD);vec3 g=flow(d);float r=g.x;
+      float ph=log(max(0.03,tan(min(r,2.95)*0.5)))*1.25+uRun+uT*0.10;vec2 c2=g.yz;float w1=n3(vec3(c2*1.2,ph*0.7));      // it is going the way you are going, and faster
+      float f1=n3(vec3(c2*1.5+w1*0.8,ph*1.25+w1)),f2=n3(vec3(c2*3.1+f1*1.3,ph*2.6)),f3=n3(vec3(c2*6.5+f2,ph*5.2+f1));float n=f1*0.52+f2*0.31+f3*0.17;
+      float al=uA*smoothstep(uF-0.35,uF+0.55,r+(n-0.5)*0.9)*(1.0-smoothstep(uC-0.42,uC+0.16,r+(n-0.5)*0.75));if(al<0.002)discard;
+      float in1=smoothstep(0.10,0.85,r);float s=mix(0.42,smoothstep(0.22,0.86,n),in1);float body=0.94+0.06*s;vec3 c=vec3(0.0175,0.0215,0.0500)+mix(vec3(0.038,0.048,0.122),vec3(0.108,0.120,0.228),s)*s*(0.62+0.38*smoothstep(2.4,0.2,r));
+      float toS=max(0.0,dot(d,uS));c+=vec3(0.62,0.165,0.085)*(pow(toS,220.0)*0.42+pow(toS,26.0)*0.070)*(0.5+s);
+      gl_FragColor=vec4(c,1.0);
+      #include <tonemapping_fragment>
+      gl_FragColor=vec4(gl_FragColor.rgb*al,al*body*0.985);}`,B,-4,PREMUL);V.visible=false;
 }
 
 // ---------------------------------------------------------------- RINGFALL
