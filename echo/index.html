@@ -334,7 +334,7 @@ body.cine #lbT,body.cine #lbB{height:10.5vh}
 <script src="../machines/machines.js?v=7"></script>
 <script src="../machines/sky.js?v=6"></script>
 <script src="../machines/atoms.js?v=1"></script>
-<script src="../machines/venus.js?v=3"></script>
+<script src="../machines/venus.js?v=4"></script>
 <script>/*GAME*/
 'use strict';
 (function(){
@@ -1512,6 +1512,12 @@ function warpEntry(){
 }
 function onReactorCut(){addScar('drive',0.12);}   // a reactor cut leaves its heat in the drive
 function finishTone(){hullThud(58,26,1.3,0.13,0.05);}
+// what is under you now. too low to be a note: it comes up as the engine goes out
+function lavaTone(){if(!actx||!noiseBuf||!fxBus)return;try{const now=actx.currentTime,s=actx.createBufferSource();s.buffer=noiseBuf;s.loop=true;s.playbackRate.value=0.31;
+  const f=actx.createBiquadFilter();f.type='lowpass';f.frequency.value=95;f.Q.value=0.7;const f2=actx.createBiquadFilter();f2.type='lowpass';f2.frequency.value=190;const g=actx.createGain();
+  g.gain.setValueAtTime(0.0001,now);g.gain.setValueAtTime(0.0001,now+0.5);g.gain.linearRampToValueAtTime(0.95,now+5);g.gain.linearRampToValueAtTime(0.42,now+14);g.gain.linearRampToValueAtTime(0.0001,now+60);
+  s.connect(f);f.connect(f2);f2.connect(g);g.connect(fxBus);s.start();s.stop(now+61);
+  nz(now+3.4,5.5,'lowpass',120,42,0.8,0.5,0.25,1.6);}catch(e){}}
 function devilSound(sd){if(!actx||!noiseBuf||!fxBus)return;try{nz(actx.currentTime,1.1,'bandpass',520,260,0.8,0.06,sd*0.5,0.18);}catch(e){}}   // the thin air roars, a little   // arriving: the drive spools down through the frame
 
 // ------------------------------------------------------------ DOM
@@ -2141,7 +2147,7 @@ function updateHazards(dt,viewS){
     if(!a.col&&a.vx){const cx=canyonC(a.s),w=canyonW(a.s);if(Math.abs(a.x-cx)>w-a.r)a.vx=0;}
     if(!a.col){a.mesh.rotation.x+=a.rx*dt;a.mesh.rotation.y+=a.ry*dt;}
     a.mesh.position.set(a.x,a.y,-(a.s-viewS));
-    a.mesh.visible=(a.s-viewS)<visD;
+    a.mesh.visible=(a.s-viewS)<visD&&a.s<FINISH+20;   // nothing hangs over the edge
     if(a.s<viewS-50){a.mesh.visible=false;(a.col?colFree:astFree).push(a);asteroids.splice(i,1);continue;}
     collide(a);
   }
@@ -2486,7 +2492,7 @@ function updateRace(dt){
   // finish
   if(p.s>=FINISH){
     p.finished=true;p.fTime=raceT;finishOrder.push(p);
-    finishTone();if(!(typeof lost!=='undefined'&&lost))COMMS.ev('finish');phase='done';doneT=0;resShown=false;
+    finishTone();lavaTone();if(!(typeof lost!=='undefined'&&lost))COMMS.ev('finish');phase='done';doneT=0;resShown=false;
     flashEl.style.opacity=0;
   }
 }
@@ -2494,13 +2500,13 @@ function updateRace(dt){
 function updateDone(dt){
   raceT+=dt;doneT+=dt;
   const p=player;
-  // engines off. the thick air slows you: you settle over the last of the lava.
+  // engines off, and the ground is gone from under you: you coast out over the last of the lava.
   p.speed*=(1-0.1*dt);p.beamV=(p.beamV||0)*(1-0.32*dt);
   p.s+=(p.speed+(p.beamV||0))*dt;
   // THE HAND-OFF. for a breath the camera holds where it was; then it lets go of the machine.
   // the machine goes on into the world at its own speed; the camera drifts slower, and watches it go.
   if(camS===null){camS=p.s;camGap=0;camV=p.speed;document.body.classList.add('cine');annEl.classList.remove('show');}
-  const relK=(doneT<1.0?0:Math.min(0.065,(doneT-1.0)*0.03));   // it pulls away from us slowly: we watch it go, we don't lose it
+  const relK=(doneT<1.0?0:Math.min(0.085,(doneT-1.0)*0.03));   // it pulls away from us slowly: we watch it go, we don't lose it
   camGap+=relK*p.speed*dt;camV=p.speed*(1-relK);   // the gap only ever opens: if the machine slows, so do we
   camS=p.s-camGap;
   // the hull ticks as it cools
@@ -2517,10 +2523,10 @@ function updateDone(dt){
   const ck=clamp((doneT-0.6)/3.8,0,1),ce=ck*ck*(3-2*ck);
   const ak=clamp((doneT-0.2)/2.2,0,1),ae=ak*ak*(3-2*ak);   // the eye finds the machine before the body moves
   const cz=-(p.s-camS),side=(p.x>=0?1:-1),sway=0.2*ce;
-  const lookY=lerp(1,20,Math.min(1,doneT*0.25));
+  const lookK=clamp(doneT/2.6,0,1),lookE=lookK*lookK*(3-2*lookK),far0=Math.max(8,16-cz*0.38);   // and you look down
   camera.position.set(lerp(p.x*0.4,p.x*0.6+side*(camera.aspect<0.8?4.5:12.5),ce)+fbm(t*0.21,7)*sway,
-    lerp(4.6+p.y*0.4,1.4+p.y*0.6,ce)+fbm(t*0.17,8)*sway,lerp(16,cz*0.62+11,ce));   // alongside it first; then it pulls away from us
-  camera.lookAt(lerp(p.x*0.4,p.x,ae),lerp(lookY,p.y+0.9+lookY*0.06,ae),lerp(-400,cz-22,ae));
+    lerp(4.6+p.y*0.4,p.y+5.5+far0*0.10,ce)+fbm(t*0.17,8)*sway,lerp(16,cz*0.62+11,ce));   // alongside it first; then it pulls away from us
+  camera.lookAt(lerp(p.x*0.4,p.x,ae),lerp(lerp(1,-150,lookE),p.y+0.9-far0*0.20*lookE,ae),lerp(-400,cz-22,ae));
   camera.fov=lerp(camera.fov,lerp(60,42,ce),dt*1.5);camera.updateProjectionMatrix();
   // the engine is off. its hum decays below and is not re-lit.
   lightLevel+=(0.32-lightLevel)*Math.min(1,dt);
@@ -2534,7 +2540,7 @@ function updateDone(dt){
   if(actx){engGain.gain.value*=(1-Math.min(1,dt*1.4));windGain.gain.value*=(1-Math.min(1,dt*1.4));
     if(driftGain)driftGain.gain.value*=(1-Math.min(1,dt*1.2));}
   hudEl.style.opacity=String(Math.max(0,1-doneT*0.8));
-  if(!resShown&&doneT>5.4){
+  if(!resShown&&doneT>9.6){   // there is something to look at first
     resShown=true;
     try{$('btnLeave').style.display='none';$('btnRestart').style.display='none';}catch(e){}
     try{const bk0=$('btnBack');
@@ -3104,7 +3110,7 @@ function clipFrame(){
     if(phase==='race'&&seg&&simTick>=seg[1]){CLIP.segI++;if(CLIP.segI<job.picks.length)clipSeek(job.picks[CLIP.segI][0]);}
     if(phase==='done'){
       const h=1280*0.105*Math.min(1,doneT/2.2);c.fillStyle='#000';c.fillRect(0,0,720,h);c.fillRect(0,1280-h,720,h);
-      if(doneT>4.6){CLIP.stage='cards';CLIP.c0=now;}
+      if(doneT>8.4){CLIP.stage='cards';CLIP.c0=now;}
     }
   }
   if(CLIP.stage==='cards'){
